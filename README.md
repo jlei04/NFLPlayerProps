@@ -1,0 +1,29 @@
+# Big Papi Ballers NFL Props
+
+NFL player stats (rushing, receiving, QB) with DraftKings odds. Updated daily at 6 AM New York time.
+
+## Publish
+1. Create a new **public** GitHub repo, with no files in it.
+2. Settings > Pages > Source: **GitHub Actions**.
+3. Settings > Secrets and variables > Actions: add `ODDS_API_KEY` (your NFL key).
+4. From this folder:
+
+       git init -b main
+       git add .
+       git commit -m "NFL props"
+       git remote add origin https://github.com/<you>/<repo>.git
+       git push -u origin main
+
+5. Actions > Update stats > Run workflow (a push alone does not pull odds).
+
+The workflow commits `data/odds.json`, so `git pull` before your next push.
+
+## Run locally
+    pip install -r requirements.txt
+    python build.py
+    python -m http.server -d site 8000
+
+## Notes
+- Stats: nflverse (CC BY 4.0), regular season only. Odds: The Odds API.
+- Odds are pulled for games on the day of the run, and stop before 490 credits a month.
+- Next season: set `SEASON`.

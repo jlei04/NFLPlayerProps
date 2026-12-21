@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Big Papi Ballers NFL Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</title>
+<style>
+:root{--bg:#fff;--fg:#17181a;--mute:#666b73;--line:#e3e5e8;--accent:#b4480f}
+@media(prefers-color-scheme:dark){:root{--bg:#131416;--fg:#ececee;--mute:#9a9fa7;--line:#2b2d31;--accent:#f08a4b}}
+body{margin:0 auto;max-width:960px;padding:16px;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+h1{font-size:20px;margin:0}p{color:var(--mute);margin:4px 0 12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+button{cursor:pointer}#q{flex:1;min-width:140px}#line{width:80px}[hidden]{display:none}
+.tabs button.on{border-color:var(--accent);color:var(--accent)}
+#warn{color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:8px}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
+th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
+td.pos{color:#1d8a4a;font-weight:600}td.neg{color:#d0342c;font-weight:600}
+tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--bg))}
+</style></head><body>
+<h1>Big Papi Ballers NFL Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1>
+<p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee.</p>
+<p id="warn" role="status" hidden>Real-time odds data is unavailable until the 1st. We are now showing previous game data.</p>
+<p id="sub">Loading…</p>
+<div class="bar tabs">
+<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button>
+</div>
+<div class="bar">
+<input id="q" type="search" placeholder="Search player" aria-label="Search player">
+<select id="team" aria-label="Team"><option value="">All teams</option></select>
+<select id="cat" aria-label="Category"><option value="all">All players</option><option value="rush">Rushing</option><option value="recv">Receiving</option><option value="qb">Quarterbacks</option></select>
+<select id="n" aria-label="Games"><option value="0">Full season</option><option value="5">Last 5 games</option><option value="3">Last 3 games</option></select>
+<select id="stat" aria-label="Stat"><option>RUSH YDS</option><option>CAR</option><option>REC</option><option>TGT</option><option>REC YDS</option><option>PASS YDS</option><option>TD</option></select>
+<input id="line" type="number" min="0" step="0.5" value="50" aria-label="Line">
+<button id="back" hidden>← All players</button>
+</div>
+<div class="wrap"><table id="t"></table></div>
+<p>Stats: nflverse. Regular season only.</p>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// game row: date,opp,home,car,ryd,rtd,rec,tgt,reyd,retd,pyd,td
+const IDX={CAR:3,"RUSH YDS":4,REC:6,TGT:7,"REC YDS":8,"PASS YDS":10,TD:11};
+const LINE={"RUSH YDS":50,CAR:12,REC:4,TGT:6,"REC YDS":50,"PASS YDS":225,TD:1};
+const LINES={all:["CAR","RUSH YDS","REC","REC YDS","PASS YDS","TD"],rush:["CAR","RUSH YDS","TD"],
+  recv:["REC","TGT","REC YDS","TD"],qb:["PASS YDS","CAR","RUSH YDS","TD"]};
+const AVG={all:["CAR","RUSH YDS","REC","TGT","REC YDS","PASS YDS","TD"],rush:["CAR","RUSH YDS","AVG","RUSH TD"],
+  recv:["REC","TGT","REC YDS","AVG","REC TD"],qb:["PASS YDS","CAR","RUSH YDS","AVG","RUSH TD"]};
+const inCat={all:()=>true,rush:p=>p.g.some(r=>r[3]),recv:p=>p.g.some(r=>r[7]),qb:p=>p.pos==="QB"};
+let D,O={players:{}},sel=null,view="all",sort="REC YDS",dir=-1;
+const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
+const hits=(g,stat,line)=>g.filter(r=>r[IDX[stat]]>=line).length;
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const key=s=>norm(s).replace(/[^a-z ]/g,"").replace(/ (jr|sr|ii|iii|iv|v)$/,"").replace(/ /g,"");
+const nyDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+const isOut=()=>O.out_month===nyDay().slice(0,7);
+const price=v=>v>0?"+"+v:String(v);
+const breakEven=v=>100*(v<0?-v/(100-v):100/(v+100));
+function row(p){
+  const g=games(p),o={Player:p.name,id:p.id,Pos:p.pos,Team:p.team,GP:g.length},cat=$("cat").value;
+  const s=i=>g.reduce((a,r)=>a+r[i],0),per=i=>s(i)/g.length;
+  if(view==="avg"){
+    Object.assign(o,{CAR:per(3),"RUSH YDS":per(4),"RUSH TD":s(5),REC:per(6),TGT:per(7),"REC YDS":per(8),"REC TD":s(9),"PASS YDS":per(10),TD:s(11),
+      AVG:cat==="recv"?(s(6)?s(8)/s(6):null):(s(3)?s(4)/s(3):null)});
+  }else if(view==="hit"){o.Hits=hits(g,$("stat").value,+$("line").value);o["Hit %"]=100*o.Hits/g.length}
+  else LINES[cat].forEach(k=>{const m=Math.min(...g.map(r=>r[IDX[k]]));o[k]=m>0?m:null});
+  return o;
+}
+function legRows(){
+  const by=new Map(D.players.map(p=>[key(p.name),p])),rows=[];
+  for(const [name,o] of Object.entries(O.players)){
+    const p=by.get(key(name));
+    // normally only today's games; once credits run out, each player's last known lines
+    if(!p||p.g.length<10||(!isOut()&&o.date!==nyDay()))continue;
+    const cat=$("cat").value;
+    if(cat==="qb"&&p.pos!=="QB")continue;
+    for(const [stat,line,odds] of o.legs){
+      const rate=g=>100*hits(g,stat,line)/g.length,hit=rate(p.g);
+      if(hit<80||odds<-1000)continue;
+      if((cat==="rush"&&!["CAR","RUSH YDS","TD"].includes(stat))||(cat==="recv"&&!["REC","REC YDS","TD"].includes(stat)))continue;
+      if(cat==="rush"&&!inCat.rush(p)||cat==="recv"&&!inCat.recv(p))continue;
+      rows.push({Player:p.name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
+        "Hit %":hit,"Last 5 %":rate(p.g.slice(0,5)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
+    }
+  }
+  return rows;
+}
+const sorter=(a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*((a[sort]??-1e9)-(b[sort]??-1e9));
+function table(cols,rows,cell){
+  $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
+    rows.map(r=>"<tr>"+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
+}
+const link=(r,extra="")=>`<td><a data-id="${r.id}" ${extra}>${esc(r.Player)}</a></td>`;
+function draw(){
+  const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value,cat=$("cat").value;
+  const lineOn=(p||view==="hit")&&line!=="";
+  $("back").hidden=!p;$("q").hidden=$("team").hidden=$("cat").hidden=!!p;
+  $("stat").hidden=$("line").hidden=!(p||view==="hit");
+  $("n").hidden=!p&&view==="legs";
+  $("warn").hidden=!isOut();
+  document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
+  if(p){
+    const g=games(p),h=hits(g,stat,+line),avg=(y,n)=>n?(y/n).toFixed(1):"–";
+    $("sub").textContent=`${p.name} (${p.pos}, ${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
+    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>CAR</th><th>RUSH YDS</th><th>AVG</th><th>RUSH TD</th><th>REC</th><th>TGT</th><th>REC YDS</th><th>AVG</th><th>REC TD</th><th>PASS YDS</th></tr>"+
+      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${avg(r[4],r[3])}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${avg(r[8],r[6])}</td><td>${r[9]}</td><td>${r[10]}</td></tr>`).join("");
+    return;
+  }
+  const q=norm($("q").value),team=$("team").value,match=r=>norm(r.Player).includes(q)&&(!team||r.Team===team);
+  if(view==="legs"){
+    const rows=legRows().filter(match).sort(sorter);
+    $("sub").textContent=(rows.length?"DraftKings odds.":"No qualifying legs with odds to show right now.")+" 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.";
+    table(["Player","Leg","Odds","Hit %","Last 5 %","Edge","GP","Team","Odds date"],rows,(c,r)=>
+      c==="Player"?link(r,`data-stat="${r.stat}" data-line="${r.line}"`):
+      c==="Odds"?`<td>${price(r[c])}</td>`:
+      c==="Edge"?`<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`:
+      c==="Hit %"||c==="Last 5 %"?`<td>${r[c].toFixed(0)}%</td>`:`<td>${esc(r[c])}</td>`);
+    return;
+  }
+  const help={avg:"per-game averages (TD columns are totals)",hit:`how often each player had ${line||"?"}+ ${stat}`,all:"the highest number each player reached in every game played"};
+  $("sub").textContent=`${D.season} season, through ${D.through}: ${help[view]}. Tap a name for every game.`;
+  const min=view==="avg"?1:Math.min(5,+$("n").value||5); // hide tiny samples in hit views
+  const cols=["Player","Pos","Team","GP",...(view==="avg"?AVG[cat]:view==="hit"?["Hits","Hit %"]:LINES[cat])];
+  const rows=D.players.filter(x=>inCat[cat](x)).map(row).filter(r=>r.GP>=min&&match(r)).sort((a,b)=>sorter(a,b)||b.GP-a.GP);
+  table(cols,rows,(c,r)=>{
+    if(c==="Player")return link(r);
+    const v=r[c];
+    if(v===null||v===undefined)return "<td>–</td>";
+    if(typeof v==="string")return `<td>${esc(v)}</td>`;
+    if(view==="all"&&c!=="GP")return `<td>${v}+</td>`;
+    if(c==="Hit %")return `<td>${v.toFixed(0)}%</td>`;
+    return `<td>${["GP","Hits","TD","RUSH TD","REC TD"].includes(c)?v:v.toFixed(1)}</td>`;
+  });
+}
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"REC YDS";dir=-1;draw()});
+$("t").onclick=e=>{const d=e.target.dataset;
+  if(d.k){dir=d.k===sort?-dir:(["Player","Team","Pos","Leg"].includes(d.k)?1:-1);sort=d.k;draw()}
+  if(d.id){if(d.stat){$("stat").value=d.stat;$("line").value=d.line}sel=d.id;draw();scrollTo(0,0)}};
+$("back").onclick=()=>{sel=null;draw()};
+["q","team","n","line"].forEach(i=>$(i).oninput=draw);
+$("stat").oninput=()=>{$("line").value=LINE[$("stat").value];draw()};
+$("cat").oninput=()=>{if(view!=="legs"){const c=$("cat").value;sort=view==="hit"?"Hit %":c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";dir=-1;
+  if(view==="hit"){$("stat").value=c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";$("line").value=LINE[$("stat").value]}}draw()};
+Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
+  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
+  [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
+  .catch(()=>$("sub").textContent="Could not load data.json.");
+</script></body></html>
