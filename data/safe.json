@@ -1,0 +1,53 @@
+[
+ {
+  "date": "2026-12-21",
+  "tier": 90,
+  "same_game": true,
+  "odds": 110,
+  "chance": 39,
+  "legs": [
+   {
+    "player": "Patrick Mahomes",
+    "stat": "PASS YDS",
+    "line": 160,
+    "odds": -780,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "13/13",
+    "low": 165,
+    "cushion": 104.7
+   },
+   {
+    "player": "Hunter Henry",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -276,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "12/13",
+    "low": 5,
+    "cushion": 23.2
+   },
+   {
+    "player": "Rashee Rice",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -490,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "10/11",
+    "low": 0,
+    "cushion": 32.5
+   },
+   {
+    "player": "Josh Downs",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -740,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "13/14",
+    "low": 13,
+    "cushion": 26.6
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ }
+]
