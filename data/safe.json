@@ -14,7 +14,9 @@
     "game": "New England Patriots @ Kansas City Chiefs",
     "record": "13/13",
     "low": 165,
-    "cushion": 104.7
+    "cushion": 104.7,
+    "actual": 109,
+    "result": "lost"
    },
    {
     "player": "Hunter Henry",
@@ -24,7 +26,9 @@
     "game": "New England Patriots @ Kansas City Chiefs",
     "record": "12/13",
     "low": 5,
-    "cushion": 23.2
+    "cushion": 23.2,
+    "actual": 40,
+    "result": "won"
    },
    {
     "player": "Rashee Rice",
@@ -34,7 +38,9 @@
     "game": "New England Patriots @ Kansas City Chiefs",
     "record": "10/11",
     "low": 0,
-    "cushion": 32.5
+    "cushion": 32.5,
+    "actual": 7,
+    "result": "lost"
    },
    {
     "player": "Josh Downs",
@@ -44,10 +50,12 @@
     "game": "New England Patriots @ Kansas City Chiefs",
     "record": "13/14",
     "low": 13,
-    "cushion": 26.6
+    "cushion": 26.6,
+    "actual": 6,
+    "result": "lost"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": true
  }
 ]
