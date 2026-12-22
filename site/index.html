@@ -24,7 +24,7 @@ tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--b
 <p id="warn" role="status" hidden>Real-time odds data is unavailable until the 1st. We are now showing previous game data.</p>
 <p id="sub">Loading…</p>
 <div class="bar tabs">
-<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button>
+<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button>
 </div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
@@ -92,7 +92,21 @@ function table(cols,rows,cell){
     rows.map(r=>"<tr>"+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
 }
 const link=(r,extra="")=>`<td><a data-id="${r.id}" ${extra}>${esc(r.Player)}</a></td>`;
+function drawParlay(){
+  const list=S;
+  $("sub").style.fontWeight="bold";
+  for(const i of ["q","team","n","stat","line","back","cat"].filter(i=>$(i)))$(i).hidden=true;
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+  const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
+  $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
+  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="7"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}</td></tr>`+
+    d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+}
 function draw(){
+  $("sub").style.fontWeight="";
+  for(const e of document.querySelectorAll(".bar:not(.tabs) > *"))e.hidden=false;
+  if(view==="safe")return drawParlay();
   const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value,cat=$("cat").value;
   const lineOn=(p||view==="hit")&&line!=="";
   $("back").hidden=!p;$("q").hidden=$("team").hidden=$("cat").hidden=!!p;
@@ -142,6 +156,8 @@ $("back").onclick=()=>{sel=null;draw()};
 $("stat").oninput=()=>{$("line").value=LINE[$("stat").value];draw()};
 $("cat").oninput=()=>{if(view!=="legs"){const c=$("cat").value;sort=view==="hit"?"Hit %":c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";dir=-1;
   if(view==="hit"){$("stat").value=c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";$("line").value=LINE[$("stat").value]}}draw()};
+let S=[];
+fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
   fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
