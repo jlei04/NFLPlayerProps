@@ -41,6 +41,11 @@ def load():
                           **{k: 0 for k in STATS}})
     games = pd.concat([games, zeros], ignore_index=True)
 
+    # share of offensive snaps, used to tell who is starting
+    pct = snaps.assign(player_id=snaps.pfr_player_id.map(ids)).dropna(subset=["player_id"])
+    share = dict(zip(zip(pct.game_id, pct.player_id), pct.offense_pct.fillna(0)))
+    games["snap"] = [round(share.get(k, 0) * 100) for k in zip(games.game_id, games.player_id)]
+
     info = sched.drop_duplicates("game_id").set_index("game_id")
     games["date"] = games.game_id.map(info.gameday)
     games["home"] = (games.team == games.game_id.map(info.home_team)).astype(int)
@@ -59,10 +64,10 @@ def main():
     for pid, g in games.sort_values("date", ascending=False).groupby("player_id"):
         first = g.iloc[0]
         players.append({"id": pid, "name": first.player, "team": first.team, "pos": first.pos,
-            "g": [[r.date, r.opp, int(r.home)] + [int(getattr(r, k)) for k in STATS]
+            "g": [[r.date, r.opp, int(r.home)] + [int(getattr(r, k)) for k in STATS + ["snap"]]
                   for r in g.itertuples()]})
     data = {"season": SEASON, "through": games.date.max(),
-            "cols": ["date", "opp", "home", *STATS], "players": players}
+            "cols": ["date", "opp", "home", *STATS, "snap"], "players": players}
     (ROOT / "site" / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     print(f"{len(games)} rows, {len(players)} players, through {data['through']}")
 

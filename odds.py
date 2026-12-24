@@ -33,6 +33,31 @@ def get(path, **params):
             raise OutOfCredits
         raise SystemExit(f"Odds API error {e.code}: {body[:200]}")
 
+def pull_spreads(store, now, today, used):
+    """Spreads for all of today's unstarted games in one call (1 credit). Returns usage."""
+    if used + 1 > CAP:
+        return used
+    try:
+        games, head = get("/americanfootball_nfl/odds", bookmakers="draftkings",
+                          markets="spreads", oddsFormat="american")
+    except SystemExit as e:             # a spread problem must not block player odds
+        print("Spreads unavailable:", e)
+        return used
+    spreads = store.setdefault("spreads", {})
+    for g in games:
+        start = datetime.fromisoformat(g["commence_time"].replace("Z", "+00:00"))
+        if start <= now or start.astimezone(NY).date().isoformat() != today:
+            continue                    # skip live lines and other days
+        sides = [o for b in g.get("bookmakers", []) for m in b["markets"]
+                 if m["key"] == "spreads" for o in m["outcomes"]]
+        if sides:
+            entry = {"date": today, "spread": abs(sides[0]["point"])}
+            dog = [o["name"] for o in sides if o["point"] > 0]   # the side getting points
+            if dog:
+                entry["underdog"] = dog[0]
+            spreads[f"{g['away_team']} @ {g['home_team']}"] = entry
+    return int(float(head["x-requests-used"]))
+
 def main(now=None):
     if not KEY:
         raise SystemExit("ODDS_API_KEY is not set.")
@@ -81,6 +106,7 @@ def main(now=None):
                 pulled[ev["id"]] = today
             else:
                 print(f"No DraftKings lines yet for {game}")
+        used = pull_spreads(store, now, today, used)
         store.pop("last_run", None)
         store.pop("out_month", None)
         if used + len(MARKETS) > CAP:
