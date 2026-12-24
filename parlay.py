@@ -87,7 +87,11 @@ def pick_safe(data, odds, today, skip):
             if z < MIN_BUFFER or hit / n < TIERS[-1] or sum(last) / len(last) < MIN_L10:
                 continue
             dec = 1 + (100 / -price if price < 0 else price / 100)
-            legs.append({"player": name, "stat": stat, "line": line, "odds": price, "game": o["game"],
+            line_info = odds.get("spreads", {}).get(o["game"], {})
+            spread = line_info.get("spread") if line_info.get("date") == today else None
+            if spread is not None and TEAMS.get(line_info.get("underdog")) != p["team"]:
+                spread = -spread                  # favorites show a minus
+            legs.append({"spread": spread, "player": name, "stat": stat, "line": line, "odds": price, "game": o["game"],
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
                          "rate": hit / n, "z": z, "dec": dec,
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
@@ -97,7 +101,7 @@ def pick_safe(data, odds, today, skip):
         pool = pool[:30]
         for k in range(4, 8):
             found = [c for c in combinations(pool, k)
-                     if len({x["player"] for x in c}) == k and math.prod(x["dec"] for x in c) >= TARGET]
+                     if len({(x["player"], x["stat"]) for x in c}) == k and math.prod(x["dec"] for x in c) >= TARGET]
             if found:
                 best = max(found, key=lambda c: (math.prod(x["prob"] for x in c), sum(x["z"] for x in c)))
                 return {"date": today, "spreads_checked": dogs is not None, "tier": round(tier * 100),
