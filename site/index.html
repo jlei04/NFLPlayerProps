@@ -49,7 +49,7 @@ const LINES={all:["CAR","RUSH YDS","REC","REC YDS","PASS YDS","TD"],rush:["CAR",
 const AVG={all:["CAR","RUSH YDS","REC","TGT","REC YDS","PASS YDS","TD"],rush:["CAR","RUSH YDS","AVG","RUSH TD"],
   recv:["REC","TGT","REC YDS","AVG","REC TD"],qb:["PASS YDS","CAR","RUSH YDS","AVG","RUSH TD"]};
 const inCat={all:()=>true,rush:p=>p.g.some(r=>r[3]),recv:p=>p.g.some(r=>r[7]),qb:p=>p.pos==="QB"};
-let D,O={players:{}},sel=null,view="all",sort="REC YDS",dir=-1;
+let D,O={players:{}},sel=null,view="legs",sort="Hit %",dir=-1;
 const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
 const hits=(g,stat,line)=>g.filter(r=>r[IDX[stat]]>=line).length;
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -106,9 +106,9 @@ function drawParlay(){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
-  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="7"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
-    d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="9"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function drawRanks(){
   for(const i of ["q","team","n","stat","line","back","cat"])if($(i))$(i).hidden=true;
@@ -162,7 +162,7 @@ function draw(){
     return `<td>${["GP","Hits","TD","RUSH TD","REC TD"].includes(c)?v:v.toFixed(1)}</td>`;
   });
 }
-document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"REC YDS";dir=-1;draw()});
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Hit %":"REC YDS";dir=-1;draw()});
 $("t").onclick=e=>{const d=e.target.dataset;
   if(d.k){dir=d.k===sort?-dir:(["Player","Team","Pos","Leg"].includes(d.k)?1:-1);sort=d.k;draw()}
   if(d.id){if(d.stat){$("stat").value=d.stat;$("line").value=d.line}sel=d.id;draw();scrollTo(0,0)}};
