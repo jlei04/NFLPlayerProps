@@ -117,6 +117,7 @@ function drawRanks(){
     RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","rec","car","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td><td>${r.eligible?"Yes":"No"}</td></tr>`).join("");
 }
 function draw(){
+  document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("nopick").hidden=true;
   $("sub").style.fontWeight="";
   for(const e of document.querySelectorAll(".bar:not(.tabs) > *"))e.hidden=false;
@@ -128,7 +129,6 @@ function draw(){
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   $("n").hidden=!p&&view==="legs";
   $("warn").hidden=!isOut();
-  document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   if(p){
     const g=games(p),h=hits(g,stat,+line),avg=(y,n)=>n?(y/n).toFixed(1):"–";
     $("sub").textContent=`${p.name} (${p.pos}, ${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
