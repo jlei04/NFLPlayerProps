@@ -24,7 +24,7 @@ tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--b
 <p id="warn" role="status" hidden>Real-time odds data is unavailable until the 1st. We are now showing previous game data.</p>
 <p id="sub">Loading…</p>
 <div class="bar tabs">
-<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button>
+<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button><button data-v="ranks">Rankings</button>
 </div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
@@ -94,18 +94,27 @@ function table(cols,rows,cell){
 const link=(r,extra="")=>`<td><a data-id="${r.id}" ${extra}>${esc(r.Player)}</a></td>`;
 function drawParlay(){
   const list=S;
+  const none=NP.reason&&NP.date===new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+  const day=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   $("sub").style.fontWeight="bold";
   for(const i of ["q","team","n","stat","line","back","cat"].filter(i=>$(i)))$(i).hidden=true;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
-  $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
+  $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="7"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    `<tr><td colspan="7"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+}
+function drawRanks(){
+  for(const i of ["q","team","n","stat","line","back","cat"])if($(i))$(i).hidden=true;
+  $("sub").textContent="Top 100 by rushing, receiving and passing yards plus receptions and carries, per game. Eligible: 50%+ of snaps in each of the last 10 games.";
+  $("t").innerHTML="<tr>"+["Rank","Player","Team","GP","Rush yds","Rec yds","Rec","Carries","Pass yds","Total","Starts (last 10)","Eligible"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
+    RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","rec","car","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td><td>${r.eligible?"Yes":"No"}</td></tr>`).join("");
 }
 function draw(){
   $("sub").style.fontWeight="";
   for(const e of document.querySelectorAll(".bar:not(.tabs) > *"))e.hidden=false;
+  if(view==="ranks")return drawRanks();
   if(view==="safe")return drawParlay();
   const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value,cat=$("cat").value;
   const lineOn=(p||view==="hit")&&line!=="";
@@ -156,7 +165,9 @@ $("back").onclick=()=>{sel=null;draw()};
 $("stat").oninput=()=>{$("line").value=LINE[$("stat").value];draw()};
 $("cat").oninput=()=>{if(view!=="legs"){const c=$("cat").value;sort=view==="hit"?"Hit %":c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";dir=-1;
   if(view==="hit"){$("stat").value=c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";$("line").value=LINE[$("stat").value]}}draw()};
-let S=[];
+let S=[],RK=[],NP={};
+fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&view==="ranks")draw()}).catch(()=>{});
+fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{NP=x;if(D&&view==="safe")draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
   fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
