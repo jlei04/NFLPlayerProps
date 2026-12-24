@@ -1,7 +1,6 @@
-"""Pick one safe parlay a day at +100 or longer and keep a graded history."""
+"""Pick one safe parlay a day (+100, else -200) and keep a graded history."""
 import json, math, re, unicodedata, urllib.request
 from datetime import datetime
-from itertools import combinations
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -9,10 +8,11 @@ from zoneinfo import ZoneInfo
 MIN_GAMES, MIN_L10 = 10, 0.80
 PRIOR = 10          # how many "games" of weight the sportsbook's price gets
 VIG = 0.95          # shave the price's implied chance to remove the book's cut
-TARGET = 2.0        # decimal payout; 2.0 = +100
+TARGETS = (100, -200)        # payouts to try in order (American odds)
+MIN_LEGS, MAX_LEGS = 3, 7    # fewest legs that reach the payout wins
 TOP_N, MAX_DOG = 100, 10
-MIN_STARTS, START_SNAP = 10, 50   # "started" = 50%+ of offensive snaps
-TIERS = (1.0, 0.95, 0.90)   # safe parlay: hit rates to try, strictest first
+START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
+TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # season hit rates to try, strictest first
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"CAR": "car", "RUSH YDS": "ryd", "REC": "rec", "REC YDS": "reyd", "PASS YDS": "pyd", "TD": "td"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries"
@@ -53,7 +53,7 @@ def ranking(data):
         rows.append({"name": p["name"], "team": p["team"], "gp": n, **avg, "total": sum(avg.values()),
                      "starts": sum(x >= START_SNAP for x in last)})
     rows.sort(key=lambda x: x["total"], reverse=True)
-    return [{**x, "rank": i, "eligible": x["starts"] >= MIN_STARTS} for i, x in enumerate(rows[:TOP_N], 1)]
+    return [{**x, "rank": i} for i, x in enumerate(rows[:TOP_N], 1)]
 
 def big_underdogs(odds, today):
     """Teams getting more than MAX_DOG points today, or None if there are no spreads."""
@@ -62,10 +62,44 @@ def big_underdogs(odds, today):
         return None
     return {TEAMS.get(v.get("underdog")) for v in lines if v["spread"] > MAX_DOG}
 
+def decimal(american):
+    return 1 + (100 / -american if american < 0 else american / 100)
+
+def american(dec):
+    return round((dec - 1) * 100) if dec >= 2 else -round(100 / (dec - 1))
+
+def best_combo(pool, target):
+    """Best parlay paying at least `target` (decimal): fewest legs, then highest chance.
+
+    A player can have several legs, but only one line per stat (40+ and 50+
+    receiving yards can't go on the same slip). Searches every leg in the pool.
+    """
+    groups = {}
+    for x in pool:
+        groups.setdefault((x["player"], x["stat"]), []).append(x)
+    # fronts[k]: k-leg slips (payout, chance, buffer, legs) not beaten on both payout and chance
+    fronts = [[(1.0, 1.0, 0.0, ())]] + [[] for _ in range(MAX_LEGS)]
+    for group in groups.values():
+        for k in range(MAX_LEGS, 0, -1):      # downwards, so a group is used once
+            new = fronts[k] + [(d * x["dec"], pr * x["prob"], z + x["z"], legs + (x,))
+                               for d, pr, z, legs in fronts[k - 1] for x in group]
+            new.sort(key=lambda s: (min(s[0], target), s[1], s[2]), reverse=True)
+            keep, top = [], 0
+            for s in new:
+                if s[1] > top:
+                    keep.append(s)
+                    top = s[1]
+            fronts[k] = keep
+    for k in range(MIN_LEGS, MAX_LEGS + 1):
+        found = [s for s in fronts[k] if s[0] >= target - 1e-9]
+        if found:
+            return max(found, key=lambda s: (s[1], s[2]))[3]
+    return None
+
 def pick_safe(data, odds, today, skip):
-    ok = {norm(x["name"]) for x in ranking(data) if x["eligible"]}
+    """Try +100 at every hit-rate tier first; only then try -200."""
+    ok = {norm(x["name"]) for x in ranking(data)}
     dogs = big_underdogs(odds, today)
-    """Strictest hit rate that can reach +100, then fewest legs (4 to 7)."""
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
     legs = []
@@ -86,7 +120,7 @@ def pick_safe(data, odds, today, skip):
             last = v and [r[col(STATS[stat])] >= line for r in p["g"][:10]]
             if z < MIN_BUFFER or hit / n < TIERS[-1] or sum(last) / len(last) < MIN_L10:
                 continue
-            dec = 1 + (100 / -price if price < 0 else price / 100)
+            dec = decimal(price)
             line_info = odds.get("spreads", {}).get(o["game"], {})
             spread = line_info.get("spread") if line_info.get("date") == today else None
             if spread is not None and TEAMS.get(line_info.get("underdog")) != p["team"]:
@@ -95,18 +129,13 @@ def pick_safe(data, odds, today, skip):
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
                          "rate": hit / n, "z": z, "dec": dec,
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
-    for tier in TIERS:
-        pool = [x for x in legs if x["rate"] >= tier]
-        pool.sort(key=lambda x: (math.log(x["prob"]) / math.log(x["dec"]), x["z"]), reverse=True)
-        pool = pool[:30]
-        for k in range(4, 8):
-            found = [c for c in combinations(pool, k)
-                     if len({(x["player"], x["stat"]) for x in c}) == k and math.prod(x["dec"] for x in c) >= TARGET]
-            if found:
-                best = max(found, key=lambda c: (math.prod(x["prob"] for x in c), sum(x["z"] for x in c)))
+    for target in TARGETS:
+        for tier in TIERS:
+            best = best_combo([x for x in legs if x["rate"] >= tier], decimal(target))
+            if best:
                 return {"date": today, "spreads_checked": dogs is not None, "tier": round(tier * 100),
-                        "same_game": len({x["game"] for x in best}) < k,
-                        "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
+                        "target": target, "same_game": len({x["game"] for x in best}) < len(best),
+                        "odds": american(math.prod(x["dec"] for x in best)),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
                         "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
                         "result": "pending"}

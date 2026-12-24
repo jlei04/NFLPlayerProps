@@ -9,19 +9,17 @@ import parlay as p
 
 LADDER = {"CAR": range(5, 26), "RUSH YDS": range(15, 151, 5), "REC": range(2, 11),
           "REC YDS": range(15, 151, 5), "PASS YDS": range(150, 351, 10)}
-BASE = dict(hit=0.90, l10=p.MIN_L10, buffer=p.MIN_BUFFER, starts=p.MIN_STARTS, games=p.MIN_GAMES)
-VARIANTS = {"current rules": {}, "100% season only": {"hit": 1.0}, "bigger buffer (1.5)": {"buffer": 1.5},
-            "smaller buffer (0.5)": {"buffer": 0.5}, "all of last 10": {"l10": 1.0},
-            "no starter rule": {"starts": 0}}
+BASE = dict(hit=p.TIERS[-1], l10=p.MIN_L10, buffer=p.MIN_BUFFER, games=p.MIN_GAMES)
+VARIANTS = {"current rules (80%+)": {}, "90%+ season": {"hit": 0.90}, "100% season only": {"hit": 1.0}, "bigger buffer (1.5)": {"buffer": 1.5},
+            "smaller buffer (0.5)": {"buffer": 0.5}, "all of last 10": {"l10": 1.0}}
 
 def replay(data, rule):
     col = data["cols"].index
-    p.MIN_STARTS = rule["starts"]
     results = []
     for day in sorted({r[0] for x in data["players"] for r in x["g"]}):
         past = [{**x, "g": [r for r in x["g"] if r[0] < day]} for x in data["players"]]
         past = [x for x in past if x["g"]]
-        ok = {x["name"] for x in p.ranking({**data, "players": past}) if x["eligible"]}
+        ok = {x["name"] for x in p.ranking({**data, "players": past})}
         now = {x["id"]: next((r for r in x["g"] if r[0] == day), None) for x in data["players"]}
         for x in past:
             if x["name"] not in ok or not now[x["id"]] or len(x["g"]) < rule["games"]:
@@ -50,7 +48,7 @@ def main():
         res = replay(data, {**BASE, **change})
         rate = sum(r[4] >= r[3] for r in res) / len(res) if res else 0
         print(f"{name:22}{len(res):6}{rate:10.1%}{rate ** 4:8.0%}")
-        if name == "current rules":
+        if not change:
             by = {s: [r[4] >= r[3] for r in res if r[2] == s] for s in LADDER}
     print("\nCurrent rules by stat:", {s: f"{sum(v)}/{len(v)}" for s, v in by.items() if v})
 
