@@ -1,5 +1,62 @@
 [
  {
+  "date": "2026-12-25",
+  "spreads_checked": true,
+  "tier": 100,
+  "target": 100,
+  "same_game": true,
+  "odds": 103,
+  "chance": 40,
+  "legs": [
+   {
+    "spread": -3.5,
+    "player": "D'Andre Swift",
+    "stat": "RUSH YDS",
+    "line": 25,
+    "odds": -700,
+    "game": "Green Bay Packers @ Chicago Bears",
+    "record": "13/13",
+    "low": 25,
+    "cushion": 32.8
+   },
+   {
+    "spread": 3.5,
+    "player": "Kyren Williams",
+    "stat": "CAR",
+    "line": 4,
+    "odds": -473,
+    "game": "Los Angeles Rams @ Seattle Seahawks",
+    "record": "14/14",
+    "low": 4,
+    "cushion": 7.9
+   },
+   {
+    "spread": 3.5,
+    "player": "Kyren Williams",
+    "stat": "RUSH YDS",
+    "line": 10,
+    "odds": -465,
+    "game": "Los Angeles Rams @ Seattle Seahawks",
+    "record": "14/14",
+    "low": 14,
+    "cushion": 43.2
+   },
+   {
+    "spread": -3.5,
+    "player": "Rome Odunze",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -477,
+    "game": "Green Bay Packers @ Chicago Bears",
+    "record": "14/14",
+    "low": 39,
+    "cushion": 38.1
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-24",
   "spreads_checked": true,
   "tier": 85,
@@ -17,7 +74,9 @@
     "game": "Houston Texans @ Philadelphia Eagles",
     "record": "12/14",
     "low": 153,
-    "cushion": 76.4
+    "cushion": 76.4,
+    "actual": 114,
+    "result": "lost"
    },
    {
     "spread": -6.5,
@@ -28,7 +87,9 @@
     "game": "Houston Texans @ Philadelphia Eagles",
     "record": "11/12",
     "low": 6,
-    "cushion": 49.4
+    "cushion": 49.4,
+    "actual": 8,
+    "result": "lost"
    },
    {
     "spread": -6.5,
@@ -39,10 +100,12 @@
     "game": "Houston Texans @ Philadelphia Eagles",
     "record": "11/12",
     "low": 2,
-    "cushion": 2.1
+    "cushion": 2.1,
+    "actual": 3,
+    "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": true,
   "note": "One-off bet requested by the user: 3 legs. The normal rule is 4 to 7 legs."
  },
