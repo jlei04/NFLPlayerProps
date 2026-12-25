@@ -43,7 +43,8 @@
    }
   ],
   "result": "pending",
-  "injuries_checked": true
+  "injuries_checked": true,
+  "note": "One-off bet requested by the user: 3 legs. The normal rule is 4 to 7 legs."
  },
  {
   "date": "2026-12-21",
