@@ -9,7 +9,7 @@ import parlay as p
 
 LADDER = {"CAR": range(5, 26), "RUSH YDS": range(15, 151, 5), "REC": range(2, 11),
           "REC YDS": range(15, 151, 5), "PASS YDS": range(150, 351, 10)}
-BASE = dict(hit=p.TIERS[-1], l10=p.MIN_L10, buffer=p.MIN_BUFFER, games=p.MIN_GAMES)
+BASE = dict(hit=p.MIN_RATE, l10=p.MIN_L10, buffer=p.MIN_BUFFER, games=p.MIN_GAMES)
 VARIANTS = {"current rules (80%+)": {}, "90%+ season": {"hit": 0.90}, "100% season only": {"hit": 1.0}, "bigger buffer (1.5)": {"buffer": 1.5},
             "smaller buffer (0.5)": {"buffer": 0.5}, "all of last 10": {"l10": 1.0}}
 
