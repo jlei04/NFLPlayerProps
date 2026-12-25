@@ -32,7 +32,7 @@ tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--b
 <select id="team" aria-label="Team"><option value="">All teams</option></select>
 <select id="cat" aria-label="Category"><option value="all">All players</option><option value="rush">Rushing</option><option value="recv">Receiving</option><option value="qb">Quarterbacks</option></select>
 <select id="n" aria-label="Games"><option value="0">Full season</option><option value="10">Last 10 games</option><option value="3">Last 3 games</option></select>
-<select id="stat" aria-label="Stat"><option>RUSH YDS</option><option>CAR</option><option>REC</option><option>TGT</option><option>REC YDS</option><option>PASS YDS</option><option>TD</option></select>
+<select id="stat" aria-label="Stat"><option>RUSH YDS</option><option>CAR</option><option>REC</option><option>TGT</option><option>REC YDS</option><option>PASS YDS</option><option>TD</option><option>FG</option></select>
 <input id="line" type="number" min="0" step="0.5" value="50" aria-label="Line">
 <button id="back" hidden>← All players</button>
 </div>
@@ -42,9 +42,9 @@ tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--b
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // game row: date,opp,home,car,ryd,rtd,rec,tgt,reyd,retd,pyd,td
-const IDX={CAR:3,"RUSH YDS":4,REC:6,TGT:7,"REC YDS":8,"PASS YDS":10,TD:11};
-const LINE={"RUSH YDS":50,CAR:12,REC:4,TGT:6,"REC YDS":50,"PASS YDS":225,TD:1};
-const LINES={all:["CAR","RUSH YDS","REC","REC YDS","PASS YDS","TD"],rush:["CAR","RUSH YDS","TD"],
+const IDX={CAR:3,"RUSH YDS":4,REC:6,TGT:7,"REC YDS":8,"PASS YDS":10,TD:11,FG:12};
+const LINE={"RUSH YDS":50,CAR:12,REC:4,TGT:6,"REC YDS":50,"PASS YDS":225,TD:1,FG:2};
+const LINES={all:["CAR","RUSH YDS","REC","REC YDS","PASS YDS","TD","FG"],rush:["CAR","RUSH YDS","TD"],
   recv:["REC","TGT","REC YDS","TD"],qb:["PASS YDS","CAR","RUSH YDS","TD"]};
 const AVG={all:["CAR","RUSH YDS","REC","TGT","REC YDS","PASS YDS","TD"],rush:["CAR","RUSH YDS","AVG","RUSH TD"],
   recv:["REC","TGT","REC YDS","AVG","REC TD"],qb:["PASS YDS","CAR","RUSH YDS","AVG","RUSH TD"]};
