@@ -6,8 +6,8 @@ import pandas as pd
 SEASON = int(os.getenv("SEASON", "2026"))   # named by start year
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
 ROOT = Path(__file__).parent
-POSITIONS = {"QB", "RB", "FB", "WR", "TE"}
-STATS = ["car", "ryd", "rtd", "rec", "tgt", "reyd", "retd", "pyd", "td"]
+POSITIONS = {"QB", "RB", "FB", "WR", "TE", "K"}
+STATS = ["car", "ryd", "rtd", "rec", "tgt", "reyd", "retd", "pyd", "td", "fg"]
 
 def read(path):
     with urllib.request.urlopen(f"{BASE}/{path}", timeout=120) as r:
@@ -27,11 +27,12 @@ def load():
         "car": num("carries"), "ryd": num("rushing_yards"), "rtd": num("rushing_tds"),
         "rec": num("receptions"), "tgt": num("targets"), "reyd": num("receiving_yards"),
         "retd": num("receiving_tds"), "pyd": num("passing_yards"),
-        "td": num("rushing_tds") + num("receiving_tds") + num("special_teams_tds")})
+        "td": num("rushing_tds") + num("receiving_tds") + num("special_teams_tds"),
+        "fg": num("fg_made")})
 
     # A player who was on the field but recorded nothing has no stats row.
     # Add a zero row, or hit rates would look better than they are.
-    s = snaps[(snaps.game_type == "REG") & (snaps.offense_snaps > 0) & snaps.position.isin(POSITIONS)]
+    s = snaps[(snaps.game_type == "REG") & ((snaps.offense_snaps > 0) | ((snaps.position == "K") & (snaps.st_snaps > 0))) & snaps.position.isin(POSITIONS)]
     ids = people.dropna(subset=["pfr_id", "gsis_id"]).drop_duplicates("pfr_id").set_index("pfr_id").gsis_id
     s = s.assign(player_id=s.pfr_player_id.map(ids)).dropna(subset=["player_id"])
     have = set(zip(games.game_id, games.player_id))

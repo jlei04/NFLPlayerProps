@@ -14,6 +14,7 @@ MARKETS = {          # 1 credit each per game
     "player_reception_yds_alternate": "REC YDS",
     "player_pass_yds_alternate": "PASS YDS",
     "player_anytime_td": "TD",
+    "player_field_goals_alternate": "FG",   # kicker field goals made
 }
 BASE = "https://api.the-odds-api.com/v4/sports"
 OUT = Path(__file__).parent / "data" / "odds.json"

@@ -14,7 +14,7 @@ TOP_N, MAX_DOG = 100, 10
 START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
 TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # season hit rates to try, strictest first
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
-STATS = {"CAR": "car", "RUSH YDS": "ryd", "REC": "rec", "REC YDS": "reyd", "PASS YDS": "pyd", "TD": "td"}
+STATS = {"CAR": "car", "RUSH YDS": "ryd", "REC": "rec", "REC YDS": "reyd", "PASS YDS": "pyd", "TD": "td", "FG": "fg"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries"
 ROOT = Path(__file__).parent
 OUT = ROOT / "data" / "safe.json"
@@ -99,6 +99,8 @@ def best_combo(pool, target):
 def pick_safe(data, odds, today, skip):
     """Try +100 at every hit-rate tier first; only then try -200."""
     ok = {norm(x["name"]) for x in ranking(data)}
+    # kickers gain no yards, so the top 100 rule cannot apply to them
+    ok |= {norm(x["name"]) for x in data["players"] if x["pos"] == "K"}
     dogs = big_underdogs(odds, today)
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
