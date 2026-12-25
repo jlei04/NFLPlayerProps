@@ -107,14 +107,14 @@ function drawParlay(){
   const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="9"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    `<tr><td colspan="9"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}</td></tr>`+
     d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function drawRanks(){
   for(const i of ["q","team","n","stat","line","back","cat"])if($(i))$(i).hidden=true;
-  $("sub").textContent="Top 100 by rushing, receiving and passing yards plus receptions and carries, per game.";
-  $("t").innerHTML="<tr>"+["Rank","Player","Team","GP","Rush yds","Rec yds","Rec","Carries","Pass yds","Total","Starts (last 10)"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
-    RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","rec","car","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td></tr>`).join("");
+  $("sub").textContent="Top 100 by rushing, receiving and passing yards per game, minimum 5 games.";
+  $("t").innerHTML="<tr>"+["Rank","Player","Team","GP","Rush yds","Rec yds","Pass yds","Total","Starts (last 10)"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
+    RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td></tr>`).join("");
 }
 function draw(){
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
