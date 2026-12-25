@@ -5,11 +5,11 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # ---- the rules: edit these to change how picks are made ----
-MIN_GAMES, MIN_L10 = 10, 0.80
+MIN_GAMES, MIN_L10 = 5, 0.80
 PRIOR = 10          # how many "games" of weight the sportsbook's price gets
 VIG = 0.95          # shave the price's implied chance to remove the book's cut
 TARGETS = (100, -200)        # payouts to try in order (American odds)
-MIN_LEGS, MAX_LEGS = 3, 7    # fewest legs that reach the payout wins
+MIN_LEGS, MAX_LEGS = 4, 7    # fewest legs that reach the payout wins
 TOP_N, MAX_DOG = 100, 10
 START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
 TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # season hit rates to try, strictest first
@@ -38,7 +38,7 @@ TEAMS = dict(x.split(":")[::-1] for x in (
     "ARI:Arizona Cardinals,ATL:Atlanta Falcons,BAL:Baltimore Ravens,BUF:Buffalo Bills,CAR:Carolina Panthers,CHI:Chicago Bears,CIN:Cincinnati Bengals,CLE:Cleveland Browns,DAL:Dallas Cowboys,DEN:Denver Broncos,DET:Detroit Lions,GB:Green Bay Packers,HOU:Houston Texans,IND:Indianapolis Colts,JAX:Jacksonville Jaguars,KC:Kansas City Chiefs,LV:Las Vegas Raiders,LAC:Los Angeles Chargers,LA:Los Angeles Rams,MIA:Miami Dolphins,MIN:Minnesota Vikings,NE:New England Patriots,NO:New Orleans Saints,NYG:New York Giants,NYJ:New York Jets,PHI:Philadelphia Eagles,PIT:Pittsburgh Steelers,SF:San Francisco 49ers,SEA:Seattle Seahawks,TB:Tampa Bay Buccaneers,TEN:Tennessee Titans,WAS:Washington Commanders").split(","))
 
 def ranking(data):
-    """Top players by rushing + receiving + passing yards + receptions + carries per game."""
+    """Top players by rushing + receiving + passing yards per game."""
     col = data["cols"].index
     played = {}
     for p in data["players"]:
@@ -46,9 +46,9 @@ def ranking(data):
     rows = []
     for p in data["players"]:
         n = len(p["g"])
-        if n < 0.7 * len(played[p["team"]]):
+        if n < MIN_GAMES:
             continue
-        avg = {k: sum(r[col(k)] for r in p["g"]) / n for k in ("ryd", "reyd", "rec", "car", "pyd")}
+        avg = {k: sum(r[col(k)] for r in p["g"]) / n for k in ("ryd", "reyd", "pyd")}
         last = [r[col("snap")] for r in p["g"][:10]]
         rows.append({"name": p["name"], "team": p["team"], "gp": n, **avg, "total": sum(avg.values()),
                      "starts": sum(x >= START_SNAP for x in last)})
