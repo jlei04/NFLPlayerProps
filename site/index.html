@@ -73,7 +73,7 @@ function legRows(){
   for(const [name,o] of Object.entries(O.players)){
     const p=by.get(key(name));
     // normally only today's games; once credits run out, each player's last known lines
-    if(!p||p.g.length<10||(!isOut()&&o.date!==nyDay()))continue;
+    if(!p||p.g.length<5||(!isOut()&&o.date!==nyDay()))continue;
     const cat=$("cat").value;
     if(cat==="qb"&&p.pos!=="QB")continue;
     for(const [stat,line,odds] of o.legs){
@@ -139,7 +139,7 @@ function draw(){
   const q=norm($("q").value),team=$("team").value,match=r=>norm(r.Player).includes(q)&&(!team||r.Team===team);
   if(view==="legs"){
     const rows=legRows().filter(match).sort(sorter);
-    $("sub").textContent=(rows.length?"DraftKings odds.":"No qualifying legs with odds to show right now.")+" 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.";
+    $("sub").textContent=(rows.length?"DraftKings odds.":"No qualifying legs with odds to show right now.")+" 5+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.";
     table(["Player","Leg","Odds","Hit %","Last 10 %","Edge","GP","Team","Odds date"],rows,(c,r)=>
       c==="Player"?link(r,`data-stat="${r.stat}" data-line="${r.line}"`):
       c==="Odds"?`<td>${price(r[c])}</td>`:
