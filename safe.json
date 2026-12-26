@@ -1,0 +1,197 @@
+[
+ {
+  "date": "2026-12-25",
+  "spreads_checked": true,
+  "tier": 100,
+  "target": 100,
+  "same_game": true,
+  "odds": 101,
+  "chance": 38,
+  "legs": [
+   {
+    "spread": 3.5,
+    "player": "Christian Watson",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -890,
+    "game": "Green Bay Packers @ Chicago Bears",
+    "record": "14/14",
+    "low": 37,
+    "cushion": 54.9,
+    "rank": 62,
+    "actual": 57,
+    "result": "won"
+   },
+   {
+    "spread": 3.5,
+    "player": "Christian Watson",
+    "stat": "REC",
+    "line": 3,
+    "odds": -860,
+    "game": "Green Bay Packers @ Chicago Bears",
+    "record": "14/14",
+    "low": 3,
+    "cushion": 2.1,
+    "rank": 62,
+    "actual": 4,
+    "result": "won"
+   },
+   {
+    "spread": -3.0,
+    "player": "James Cook",
+    "stat": "RUSH YDS",
+    "line": 50,
+    "odds": -980,
+    "game": "Buffalo Bills @ Denver Broncos",
+    "record": "14/14",
+    "low": 53,
+    "cushion": 52.9,
+    "rank": 49,
+    "actual": 56,
+    "result": "won"
+   },
+   {
+    "spread": 3.5,
+    "player": "Kyren Williams",
+    "stat": "CAR",
+    "line": 4,
+    "odds": -473,
+    "game": "Los Angeles Rams @ Seattle Seahawks",
+    "record": "14/14",
+    "low": 4,
+    "cushion": 7.9,
+    "rank": 84,
+    "actual": 4,
+    "result": "won"
+   },
+   {
+    "spread": 3.5,
+    "player": "Kyren Williams",
+    "stat": "RUSH YDS",
+    "line": 10,
+    "odds": -465,
+    "game": "Los Angeles Rams @ Seattle Seahawks",
+    "record": "14/14",
+    "low": 14,
+    "cushion": 43.2,
+    "rank": 84,
+    "actual": 14,
+    "result": "won"
+   }
+  ],
+  "result": "won",
+  "injuries_checked": true
+ },
+ {
+  "date": "2026-12-24",
+  "spreads_checked": true,
+  "tier": 85,
+  "target": 100,
+  "same_game": true,
+  "odds": 102,
+  "chance": 42,
+  "legs": [
+   {
+    "spread": -6.5,
+    "player": "C.J. Stroud",
+    "stat": "PASS YDS",
+    "line": 190,
+    "odds": -213,
+    "game": "Houston Texans @ Philadelphia Eagles",
+    "record": "12/14",
+    "low": 153,
+    "cushion": 76.4,
+    "actual": 114,
+    "result": "lost"
+   },
+   {
+    "spread": -6.5,
+    "player": "Nico Collins",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -760,
+    "game": "Houston Texans @ Philadelphia Eagles",
+    "record": "11/12",
+    "low": 6,
+    "cushion": 49.4,
+    "actual": 8,
+    "result": "lost"
+   },
+   {
+    "spread": -6.5,
+    "player": "Nico Collins",
+    "stat": "REC",
+    "line": 3,
+    "odds": -462,
+    "game": "Houston Texans @ Philadelphia Eagles",
+    "record": "11/12",
+    "low": 2,
+    "cushion": 2.1,
+    "actual": 3,
+    "result": "won"
+   }
+  ],
+  "result": "lost",
+  "injuries_checked": true,
+  "note": "One-off bet requested by the user: 3 legs. The normal rule is 4 to 7 legs."
+ },
+ {
+  "date": "2026-12-21",
+  "tier": 90,
+  "same_game": true,
+  "odds": 110,
+  "chance": 39,
+  "legs": [
+   {
+    "player": "Patrick Mahomes",
+    "stat": "PASS YDS",
+    "line": 160,
+    "odds": -780,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "13/13",
+    "low": 165,
+    "cushion": 104.7,
+    "actual": 109,
+    "result": "lost"
+   },
+   {
+    "player": "Hunter Henry",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -276,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "12/13",
+    "low": 5,
+    "cushion": 23.2,
+    "actual": 40,
+    "result": "won"
+   },
+   {
+    "player": "Rashee Rice",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -490,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "10/11",
+    "low": 0,
+    "cushion": 32.5,
+    "actual": 7,
+    "result": "lost"
+   },
+   {
+    "player": "Josh Downs",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -740,
+    "game": "New England Patriots @ Kansas City Chiefs",
+    "record": "13/14",
+    "low": 13,
+    "cushion": 26.6,
+    "actual": 6,
+    "result": "lost"
+   }
+  ],
+  "result": "lost",
+  "injuries_checked": true
+ }
+]

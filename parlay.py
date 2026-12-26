@@ -9,14 +9,16 @@ from weather import forecast, STADIUMS
 MIN_GAMES, MIN_L10 = 5, 0.80
 PRIOR = 10          # how many "games" of weight the sportsbook's price gets
 VIG = 0.95          # shave the price's implied chance to remove the book's cut
-TARGETS = (100, -200)        # payouts to try in order (American odds)
-MIN_LEGS, MAX_LEGS = 4, 7    # fewest legs wins, except 5 beats 4 on better ranks
-TOP_N, MAX_DOG = 100, 10
+# +100 first, then the closest payout to it, down to -200
+TARGETS = (100, *range(-110, -201, -10))
+MIN_LEGS, MAX_LEGS = 4, 7    # 5 legs when possible, otherwise the fewest that pay
+RANK_STEPS = (50, 100, 150)  # try the best-ranked players first, then widen
+TOP_N, MAX_DOG = RANK_STEPS[-1], 10
 START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
 # season hit rates to try, strictest first: one sweep to 90%, then a second down to 80%
 SWEEPS = ((1.0, 0.95, 0.90), (1.0, 0.95, 0.90, 0.85, 0.80))
 MIN_RATE = min(min(s) for s in SWEEPS)
-MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
+MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations (not field goals)
 # windy or rainy games: stat multipliers (wind sizes from 2016-2025 games)
 WEATHER = {"REC": 0.96, "REC YDS": 0.92, "PASS YDS": 0.91, "CAR": 1.04, "RUSH YDS": 1.02}
 BAD_PASS_BUFFER = 1.5       # passing and receiving legs need more cushion then
@@ -77,7 +79,7 @@ def american(dec):
 def best_combo(pool, target):
     """Best parlay paying at least `target` (decimal): fewest legs, then the
     best-ranked players (lowest rank total), then highest chance. A 5-leg slip
-    replaces the 4-leg one if its average player rank is better.
+    is used over a 4-leg one whenever it reaches the payout.
 
     A player can have several legs, but only one line per stat (40+ and 50+
     receiving yards can't go on the same slip). Searches every leg in the pool.
@@ -106,10 +108,8 @@ def best_combo(pool, target):
             found[k] = max(slips, key=lambda s: s[1])[2]
     if not found:
         return None
-    average = lambda legs: sum(x["rank"] for x in legs) / len(legs)
     k = min(found)
-    # one extra leg is worth it when it buys better-ranked players (4 legs -> 5)
-    if k == MIN_LEGS and k + 1 in found and average(found[k + 1]) < average(found[k]):
+    if k == MIN_LEGS and k + 1 in found:
         k += 1
     return found[k]
 
@@ -133,7 +133,7 @@ def pick_safe(data, odds, today, skip, skies=None):
     """Try +100 at every hit-rate tier first; only then try -200."""
     ranks = {norm(x["name"]): x["rank"] for x in ranking(data)}
     ok = set(ranks)
-    # kickers gain no yards, so the top 100 rule cannot apply to them
+    # kickers gain no yards, so ranking cannot apply; used only if players fall short
     ok |= {norm(x["name"]) for x in data["players"] if x["pos"] == "K"}
     dogs = big_underdogs(odds, today)
     col = data["cols"].index
@@ -160,7 +160,7 @@ def pick_safe(data, odds, today, skip, skies=None):
             z = (avg * adj - line) / (sd or 1)    # buffer, comparable across stats
             hit = sum(x >= line for x in v)
             last = v and [r[col(STATS[stat])] >= line for r in p["g"][:10]]
-            if z < need or hit / n < MIN_RATE or sum(last) / len(last) < MIN_L10:
+            if (z < need and stat != "FG") or hit / n < MIN_RATE or sum(last) / len(last) < MIN_L10:
                 continue
             dec = decimal(price)
             line_info = odds.get("spreads", {}).get(o["game"], {})
@@ -173,10 +173,16 @@ def pick_safe(data, odds, today, skip, skies=None):
                          "rank": ranks.get(norm(name), TOP_N + 1),   # kickers go last
                          "prob": min(0.99, adj * (hit + PRIOR * VIG / dec) / (n + PRIOR))})
     for target in TARGETS:
-        for tier in (t for sweep in SWEEPS for t in sweep):
-            best = best_combo([x for x in legs if x["rate"] >= tier], decimal(target))
+        # top 50, then 100, then 150; each wider group keeps the better-ranked players'
+        # qualifying legs and adds its own from the strictest hit rate down.
+        # Kickers (ranked below everyone) join only after all of those fall short.
+        steps = (0, *RANK_STEPS, TOP_N + 1)
+        tries = [[x for x in legs if x["rank"] <= top and (x["rank"] <= prev or x["rate"] >= t)]
+                 for prev, top in zip(steps, steps[1:]) for sweep in SWEEPS for t in sweep]
+        for pool in tries:
+            best = best_combo(pool, decimal(target))
             if best:
-                return {"note": weather_note(skies), "date": today, "spreads_checked": dogs is not None, "tier": round(tier * 100),
+                return {"note": weather_note(skies), "date": today, "spreads_checked": dogs is not None, "tier": round(min(x["rate"] for x in best) * 100),
                         "target": target, "same_game": len({x["game"] for x in best}) < len(best),
                         "odds": american(math.prod(x["dec"] for x in best)),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
