@@ -98,7 +98,7 @@ function drawParlay(){
   const day0=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const empty=!list.some(d=>d.date===day0);
   $("nopick").hidden=!empty;
-  $("nopick").textContent=!empty?"":NP.date===day0&&NP.reason?`No qualifying parlay today (${day0}). Not enough legs met the rules.`:`No parlay has been picked for today (${day0}) yet.`;
+  $("nopick").textContent=!empty?"":NP.date===day0&&NP.reason?`No qualifying parlay today (${day0}). Not enough legs met the rules.${NP.weather?" "+NP.weather:""}`:`No parlay has been picked for today (${day0}) yet.`;
   const none=NP.reason&&NP.date===new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const day=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   $("sub").style.fontWeight="bold";
