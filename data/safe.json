@@ -1,5 +1,71 @@
 [
  {
+  "note": "",
+  "date": "2026-12-26",
+  "spreads_checked": true,
+  "tier": 90,
+  "target": -200,
+  "same_game": true,
+  "odds": -171,
+  "chance": 51,
+  "legs": [
+   {
+    "spread": -7.0,
+    "player": "Aaron Jones",
+    "stat": "RUSH YDS",
+    "line": 15,
+    "odds": -870,
+    "game": "Washington Commanders @ Minnesota Vikings",
+    "record": "14/14",
+    "low": 16,
+    "cushion": 35.9,
+    "weather": null,
+    "rank": 100
+   },
+   {
+    "spread": 8.5,
+    "player": "Jonathan Taylor",
+    "stat": "CAR",
+    "line": 10,
+    "odds": -750,
+    "game": "Cincinnati Bengals @ Indianapolis Colts",
+    "record": "13/14",
+    "low": 8,
+    "cushion": 7.9,
+    "weather": null,
+    "rank": 54
+   },
+   {
+    "spread": -7.0,
+    "player": "Kirk Cousins",
+    "stat": "PASS YDS",
+    "line": 180,
+    "odds": -770,
+    "game": "Washington Commanders @ Minnesota Vikings",
+    "record": "14/15",
+    "low": 160,
+    "cushion": 78.5,
+    "weather": null,
+    "rank": 13
+   },
+   {
+    "spread": -8.5,
+    "player": "Tee Higgins",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -900,
+    "game": "Cincinnati Bengals @ Indianapolis Colts",
+    "record": "11/12",
+    "low": 22,
+    "cushion": 54.1,
+    "weather": null,
+    "rank": 65
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-25",
   "spreads_checked": true,
   "tier": 100,
@@ -18,7 +84,9 @@
     "record": "14/14",
     "low": 37,
     "cushion": 54.9,
-    "rank": 62
+    "rank": 62,
+    "actual": 57,
+    "result": "won"
    },
    {
     "spread": 3.5,
@@ -30,7 +98,9 @@
     "record": "14/14",
     "low": 3,
     "cushion": 2.1,
-    "rank": 62
+    "rank": 62,
+    "actual": 4,
+    "result": "won"
    },
    {
     "spread": -3.0,
@@ -42,7 +112,9 @@
     "record": "14/14",
     "low": 53,
     "cushion": 52.9,
-    "rank": 49
+    "rank": 49,
+    "actual": 56,
+    "result": "won"
    },
    {
     "spread": 3.5,
@@ -54,7 +126,9 @@
     "record": "14/14",
     "low": 4,
     "cushion": 7.9,
-    "rank": 84
+    "rank": 84,
+    "actual": 4,
+    "result": "won"
    },
    {
     "spread": 3.5,
@@ -66,10 +140,12 @@
     "record": "14/14",
     "low": 14,
     "cushion": 43.2,
-    "rank": 84
+    "rank": 84,
+    "actual": 14,
+    "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "won",
   "injuries_checked": true
  },
  {
