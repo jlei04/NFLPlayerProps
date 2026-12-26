@@ -81,7 +81,7 @@ function legRows(){
       if(hit<80||odds<-1000)continue;
       if((cat==="rush"&&!["CAR","RUSH YDS","TD"].includes(stat))||(cat==="recv"&&!["REC","REC YDS","TD"].includes(stat)))continue;
       if(cat==="rush"&&!inCat.rush(p)||cat==="recv"&&!inCat.recv(p))continue;
-      rows.push({Player:p.name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
+      rows.push({Player:p.name,id:p.id,Rank:(RK.find(r=>key(r.name)===key(p.name))||{}).rank??101,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
         "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
     }
   }
@@ -142,8 +142,9 @@ function draw(){
   if(view==="legs"){
     const rows=legRows().filter(match).sort(sorter);
     $("sub").textContent=(rows.length?"DraftKings odds.":"No qualifying legs with odds to show right now.")+" 5+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.";
-    table(["Player","Leg","Odds","Hit %","Last 10 %","Edge","GP","Team","Odds date"],rows,(c,r)=>
+    table(["Player","Rank","Leg","Odds","Hit %","Last 10 %","Edge","GP","Team","Odds date"],rows,(c,r)=>
       c==="Player"?link(r,`data-stat="${r.stat}" data-line="${r.line}"`):
+      c==="Rank"?`<td>${r[c]<=100?r[c]:"–"}</td>`:
       c==="Odds"?`<td>${price(r[c])}</td>`:
       c==="Edge"?`<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`:
       c==="Hit %"||c==="Last 10 %"?`<td>${r[c].toFixed(0)}%</td>`:`<td>${esc(r[c])}</td>`);
@@ -166,7 +167,7 @@ function draw(){
 }
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Hit %":"REC YDS";dir=-1;draw()});
 $("t").onclick=e=>{const d=e.target.dataset;
-  if(d.k){dir=d.k===sort?-dir:(["Player","Team","Pos","Leg"].includes(d.k)?1:-1);sort=d.k;draw()}
+  if(d.k){dir=d.k===sort?-dir:(["Player","Rank","Team","Pos","Leg"].includes(d.k)?1:-1);sort=d.k;draw()}
   if(d.id){if(d.stat){$("stat").value=d.stat;$("line").value=d.line}sel=d.id;draw();scrollTo(0,0)}};
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","line"].forEach(i=>$(i).oninput=draw);
@@ -174,7 +175,7 @@ $("stat").oninput=()=>{$("line").value=LINE[$("stat").value];draw()};
 $("cat").oninput=()=>{if(view!=="legs"){const c=$("cat").value;sort=view==="hit"?"Hit %":c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";dir=-1;
   if(view==="hit"){$("stat").value=c==="rush"?"RUSH YDS":c==="qb"?"PASS YDS":"REC YDS";$("line").value=LINE[$("stat").value]}}draw()};
 let S=[],RK=[],NP={};
-fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&view==="ranks")draw()}).catch(()=>{});
+fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&(view==="ranks"||view==="legs"))draw()}).catch(()=>{});
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{NP=x;if(D&&view==="safe")draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
