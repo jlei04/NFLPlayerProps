@@ -93,6 +93,8 @@ function table(cols,rows,cell){
     rows.map(r=>"<tr>"+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
 }
 const link=(r,extra="")=>`<td><a data-id="${r.id}" ${extra}>${esc(r.Player)}</a></td>`;
+// slips built by request: still shown, but left out of the record
+const NOT_COUNTED=["2026-12-24"];
 function drawParlay(){
   const list=S;
   const day0=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
@@ -104,10 +106,10 @@ function drawParlay(){
   $("sub").style.fontWeight="bold";
   for(const i of ["q","team","n","stat","line","back","cat"].filter(i=>$(i)))$(i).hidden=true;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
-  const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
+  const done=list.filter(d=>!NOT_COUNTED.includes(d.date)&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}</td></tr>`+
+    `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}</td></tr>`+
     d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.rank&&l.rank<=100?l.rank:"–"}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function drawRanks(){
