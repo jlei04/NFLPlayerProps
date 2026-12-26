@@ -46,7 +46,7 @@ const IDX={CAR:3,"RUSH YDS":4,REC:6,TGT:7,"REC YDS":8,"PASS YDS":10,TD:11,FG:12}
 const LINE={"RUSH YDS":50,CAR:12,REC:4,TGT:6,"REC YDS":50,"PASS YDS":225,TD:1,FG:2};
 const LINES={all:["CAR","RUSH YDS","REC","REC YDS","PASS YDS","TD","FG"],rush:["CAR","RUSH YDS","TD"],
   recv:["REC","TGT","REC YDS","TD"],qb:["PASS YDS","CAR","RUSH YDS","TD"]};
-const AVG={all:["CAR","RUSH YDS","REC","TGT","REC YDS","PASS YDS","TD"],rush:["CAR","RUSH YDS","AVG","RUSH TD"],
+const AVG={all:["CAR","RUSH YDS","REC","TGT","REC YDS","PASS YDS","TD","FG"],rush:["CAR","RUSH YDS","AVG","RUSH TD"],
   recv:["REC","TGT","REC YDS","AVG","REC TD"],qb:["PASS YDS","CAR","RUSH YDS","AVG","RUSH TD"]};
 const inCat={all:()=>true,rush:p=>p.g.some(r=>r[3]),recv:p=>p.g.some(r=>r[7]),qb:p=>p.pos==="QB"};
 let D,O={players:{}},sel=null,view="legs",sort="Hit %",dir=-1;
@@ -62,7 +62,7 @@ function row(p){
   const g=games(p),o={Player:p.name,id:p.id,Pos:p.pos,Team:p.team,GP:g.length},cat=$("cat").value;
   const s=i=>g.reduce((a,r)=>a+r[i],0),per=i=>s(i)/g.length;
   if(view==="avg"){
-    Object.assign(o,{CAR:per(3),"RUSH YDS":per(4),"RUSH TD":s(5),REC:per(6),TGT:per(7),"REC YDS":per(8),"REC TD":s(9),"PASS YDS":per(10),TD:s(11),
+    Object.assign(o,{CAR:per(3),"RUSH YDS":per(4),"RUSH TD":s(5),REC:per(6),TGT:per(7),"REC YDS":per(8),"REC TD":s(9),"PASS YDS":per(10),TD:s(11),FG:s(12),
       AVG:cat==="recv"?(s(6)?s(8)/s(6):null):(s(3)?s(4)/s(3):null)});
   }else if(view==="hit"){o.Hits=hits(g,$("stat").value,+$("line").value);o["Hit %"]=100*o.Hits/g.length}
   else LINES[cat].forEach(k=>{const m=Math.min(...g.map(r=>r[IDX[k]]));o[k]=m>0?m:null});
@@ -110,11 +110,11 @@ function drawParlay(){
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
     `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}</td></tr>`+
-    d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.rank&&l.rank<=100?l.rank:"–"}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+    d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.rank&&l.rank<=150?l.rank:"–"}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function drawRanks(){
   for(const i of ["q","team","n","stat","line","back","cat"])if($(i))$(i).hidden=true;
-  $("sub").textContent="Top 100 by rushing, receiving and passing yards per game, minimum 5 games.";
+  $("sub").textContent="Top 150 by rushing, receiving and passing yards per game, minimum 5 games.";
   $("t").innerHTML="<tr>"+["Rank","Player","Team","GP","Rush yds","Rec yds","Pass yds","Total","Starts (last 10)"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
     RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td></tr>`).join("");
 }
@@ -134,8 +134,8 @@ function draw(){
   if(p){
     const g=games(p),h=hits(g,stat,+line),avg=(y,n)=>n?(y/n).toFixed(1):"–";
     $("sub").textContent=`${p.name} (${p.pos}, ${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
-    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>CAR</th><th>RUSH YDS</th><th>AVG</th><th>RUSH TD</th><th>REC</th><th>TGT</th><th>REC YDS</th><th>AVG</th><th>REC TD</th><th>PASS YDS</th></tr>"+
-      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${avg(r[4],r[3])}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${avg(r[8],r[6])}</td><td>${r[9]}</td><td>${r[10]}</td></tr>`).join("");
+    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>CAR</th><th>RUSH YDS</th><th>AVG</th><th>RUSH TD</th><th>REC</th><th>TGT</th><th>REC YDS</th><th>AVG</th><th>REC TD</th><th>PASS YDS</th><th>FG</th></tr>"+
+      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${avg(r[4],r[3])}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${avg(r[8],r[6])}</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[12]}</td></tr>`).join("");
     return;
   }
   const q=norm($("q").value),team=$("team").value,match=r=>norm(r.Player).includes(q)&&(!team||r.Team===team);
@@ -144,7 +144,7 @@ function draw(){
     $("sub").textContent=(rows.length?"DraftKings odds.":"No qualifying legs with odds to show right now.")+" 5+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.";
     table(["Player","Rank","Leg","Odds","Hit %","Last 10 %","Edge","GP","Team","Odds date"],rows,(c,r)=>
       c==="Player"?link(r,`data-stat="${r.stat}" data-line="${r.line}"`):
-      c==="Rank"?`<td>${r[c]<=100?r[c]:"–"}</td>`:
+      c==="Rank"?`<td>${r[c]<=150?r[c]:"–"}</td>`:
       c==="Odds"?`<td>${price(r[c])}</td>`:
       c==="Edge"?`<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`:
       c==="Hit %"||c==="Last 10 %"?`<td>${r[c].toFixed(0)}%</td>`:`<td>${esc(r[c])}</td>`);
@@ -162,7 +162,7 @@ function draw(){
     if(typeof v==="string")return `<td>${esc(v)}</td>`;
     if(view==="all"&&c!=="GP")return `<td>${v}+</td>`;
     if(c==="Hit %")return `<td>${v.toFixed(0)}%</td>`;
-    return `<td>${["GP","Hits","TD","RUSH TD","REC TD"].includes(c)?v:v.toFixed(1)}</td>`;
+    return `<td>${["GP","Hits","TD","RUSH TD","REC TD","FG"].includes(c)?v:v.toFixed(1)}</td>`;
   });
 }
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Hit %":"REC YDS";dir=-1;draw()});
