@@ -3,6 +3,7 @@ import json, math, re, unicodedata, urllib.request
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from weather import forecast, STADIUMS
 
 # ---- the rules: edit these to change how picks are made ----
 MIN_GAMES, MIN_L10 = 5, 0.80
@@ -16,6 +17,9 @@ START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rul
 SWEEPS = ((1.0, 0.95, 0.90), (1.0, 0.95, 0.90, 0.85, 0.80))
 MIN_RATE = min(min(s) for s in SWEEPS)
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
+# windy or rainy games: stat multipliers (wind sizes from 2016-2025 games)
+WEATHER = {"REC": 0.96, "REC YDS": 0.92, "PASS YDS": 0.91, "CAR": 1.04, "RUSH YDS": 1.02}
+BAD_PASS_BUFFER = 1.5       # passing and receiving legs need more cushion then
 STATS = {"CAR": "car", "RUSH YDS": "ryd", "REC": "rec", "REC YDS": "reyd", "PASS YDS": "pyd", "TD": "td", "FG": "fg"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries"
 ROOT = Path(__file__).parent
@@ -109,7 +113,23 @@ def best_combo(pool, target):
         k += 1
     return found[k]
 
-def pick_safe(data, odds, today, skip):
+def weather_note(skies):
+    """Plain statement of how weather touched today's pick; "" if it didn't."""
+    bad, missed = [], []
+    for game, sky in sorted(skies.items()):
+        if sky and sky["bad"]:
+            bad.append(f"{game} ({sky['wind']} mph wind, {sky['rain']} in/hr rain)")
+        elif sky is None and game.split(" @ ")[-1] in STADIUMS:
+            missed.append(game)
+    notes = []
+    if bad:
+        notes.append("WEATHER IMPACT: " + "; ".join(bad) + ". Passing and receiving legs were "
+                     "marked down and needed more cushion; rushing legs got a small boost.")
+    if missed:
+        notes.append("Weather NOT checked for: " + "; ".join(missed) + ".")
+    return " ".join(notes)
+
+def pick_safe(data, odds, today, skip, skies=None):
     """Try +100 at every hit-rate tier first; only then try -200."""
     ranks = {norm(x["name"]): x["rank"] for x in ranking(data)}
     ok = set(ranks)
@@ -118,23 +138,29 @@ def pick_safe(data, odds, today, skip):
     dogs = big_underdogs(odds, today)
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
-    legs = []
+    legs, skies = [], {} if skies is None else skies
     for name, o in odds["players"].items():
         p = players.get(norm(name))
         if (not p or o["date"] != today or norm(name) in skip or norm(name) not in ok
                 or p["team"] in (dogs or ())):
             continue
+        if o["game"] not in skies:
+            start = odds.get("spreads", {}).get(o["game"], {}).get("start")
+            skies[o["game"]] = forecast(o["game"], start)
+        sky = skies[o["game"]]
         for stat, line, price in o["legs"]:
+            adj = WEATHER.get(stat, 1.0) if sky and sky["bad"] else 1.0
+            need = BAD_PASS_BUFFER if adj < 1 else MIN_BUFFER
             v = [r[col(STATS[stat])] for r in p["g"]]
             n = len(v)
             if n < MIN_GAMES:
                 continue
             avg = sum(v) / n
             sd = math.sqrt(sum((x - avg) ** 2 for x in v) / n)
-            z = (avg - line) / (sd or 1)          # buffer, comparable across stats
+            z = (avg * adj - line) / (sd or 1)    # buffer, comparable across stats
             hit = sum(x >= line for x in v)
             last = v and [r[col(STATS[stat])] >= line for r in p["g"][:10]]
-            if z < MIN_BUFFER or hit / n < MIN_RATE or sum(last) / len(last) < MIN_L10:
+            if z < need or hit / n < MIN_RATE or sum(last) / len(last) < MIN_L10:
                 continue
             dec = decimal(price)
             line_info = odds.get("spreads", {}).get(o["game"], {})
@@ -142,15 +168,15 @@ def pick_safe(data, odds, today, skip):
             if spread is not None and TEAMS.get(line_info.get("underdog")) != p["team"]:
                 spread = -spread                  # favorites show a minus
             legs.append({"spread": spread, "player": name, "stat": stat, "line": line, "odds": price, "game": o["game"],
-                         "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
+                         "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg * adj - line, 1), "weather": sky,
                          "rate": hit / n, "z": z, "dec": dec,
                          "rank": ranks.get(norm(name), TOP_N + 1),   # kickers go last
-                         "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
+                         "prob": min(0.99, adj * (hit + PRIOR * VIG / dec) / (n + PRIOR))})
     for target in TARGETS:
         for tier in (t for sweep in SWEEPS for t in sweep):
             best = best_combo([x for x in legs if x["rate"] >= tier], decimal(target))
             if best:
-                return {"date": today, "spreads_checked": dogs is not None, "tier": round(tier * 100),
+                return {"note": weather_note(skies), "date": today, "spreads_checked": dogs is not None, "tier": round(tier * 100),
                         "target": target, "same_game": len({x["game"] for x in best}) < len(best),
                         "odds": american(math.prod(x["dec"] for x in best)),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
@@ -188,15 +214,16 @@ def main():
         for day in history:
             if day["result"] == "pending":
                 grade(day, data)
+        skies = {}
         if not any(d["date"] == today for d in history):   # one pick a day, never rewritten
-            new = picker(data, odds, today, skip or set())
+            new = picker(data, odds, today, skip or set(), skies)
             if new:
                 new["injuries_checked"] = skip is not None
                 history.insert(0, new)
             else:
                 print(f"{filename}: no qualifying parlay today.")
         reason = "" if any(d["date"] == today for d in history) else "No parlay met the rules when this ran."
-        (ROOT / "site" / "status.json").write_text(json.dumps({"date": today, "reason": reason}))
+        (ROOT / "site" / "status.json").write_text(json.dumps({"date": today, "reason": reason, "weather": weather_note(skies)}))
         path.write_text(json.dumps(history, indent=1))
         (ROOT / "site" / filename).write_text(json.dumps(history))
 

@@ -52,7 +52,7 @@ def pull_spreads(store, now, today, used):
         sides = [o for b in g.get("bookmakers", []) for m in b["markets"]
                  if m["key"] == "spreads" for o in m["outcomes"]]
         if sides:
-            entry = {"date": today, "spread": abs(sides[0]["point"])}
+            entry = {"date": today, "start": g["commence_time"], "spread": abs(sides[0]["point"])}
             dog = [o["name"] for o in sides if o["point"] > 0]   # the side getting points
             if dog:
                 entry["underdog"] = dog[0]
