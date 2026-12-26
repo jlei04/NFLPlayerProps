@@ -1,5 +1,84 @@
 [
  {
+  "note": "",
+  "date": "2026-12-26",
+  "spreads_checked": true,
+  "tier": 92,
+  "target": 100,
+  "same_game": true,
+  "odds": 106,
+  "chance": 38,
+  "legs": [
+   {
+    "spread": -7.0,
+    "player": "Aaron Jones",
+    "stat": "RUSH YDS",
+    "line": 15,
+    "odds": -870,
+    "game": "Washington Commanders @ Minnesota Vikings",
+    "record": "14/14",
+    "low": 16,
+    "cushion": 35.9,
+    "weather": null,
+    "rank": 100
+   },
+   {
+    "spread": 8.5,
+    "player": "Jonathan Taylor",
+    "stat": "CAR",
+    "line": 10,
+    "odds": -750,
+    "game": "Cincinnati Bengals @ Indianapolis Colts",
+    "record": "13/14",
+    "low": 8,
+    "cushion": 7.9,
+    "weather": null,
+    "rank": 54
+   },
+   {
+    "spread": -7.0,
+    "player": "Kirk Cousins",
+    "stat": "PASS YDS",
+    "line": 180,
+    "odds": -770,
+    "game": "Washington Commanders @ Minnesota Vikings",
+    "record": "14/15",
+    "low": 160,
+    "cushion": 78.5,
+    "weather": null,
+    "rank": 13
+   },
+   {
+    "spread": 7.0,
+    "player": "Stefon Diggs",
+    "stat": "REC YDS",
+    "line": 25,
+    "odds": -338,
+    "game": "Washington Commanders @ Minnesota Vikings",
+    "record": "13/13",
+    "low": 30,
+    "cushion": 24.9,
+    "weather": null,
+    "rank": 131
+   },
+   {
+    "spread": -8.5,
+    "player": "Tee Higgins",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -900,
+    "game": "Cincinnati Bengals @ Indianapolis Colts",
+    "record": "11/12",
+    "low": 22,
+    "cushion": 54.1,
+    "weather": null,
+    "rank": 65
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-25",
   "spreads_checked": true,
   "tier": 100,
