@@ -20,7 +20,9 @@
     "low": 16,
     "cushion": 35.9,
     "weather": null,
-    "rank": 100
+    "rank": 100,
+    "actual": 71,
+    "result": "won"
    },
    {
     "spread": 8.5,
@@ -33,7 +35,9 @@
     "low": 8,
     "cushion": 7.9,
     "weather": null,
-    "rank": 54
+    "rank": 54,
+    "actual": 13,
+    "result": "won"
    },
    {
     "spread": -7.0,
@@ -46,7 +50,9 @@
     "low": 160,
     "cushion": 78.5,
     "weather": null,
-    "rank": 13
+    "rank": 13,
+    "actual": 231,
+    "result": "won"
    },
    {
     "spread": 7.0,
@@ -59,7 +65,9 @@
     "low": 30,
     "cushion": 24.9,
     "weather": null,
-    "rank": 131
+    "rank": 131,
+    "actual": 7,
+    "result": "lost"
    },
    {
     "spread": -8.5,
@@ -72,10 +80,12 @@
     "low": 22,
     "cushion": 54.1,
     "weather": null,
-    "rank": 65
+    "rank": 65,
+    "actual": 3,
+    "result": "lost"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": true
  },
  {
