@@ -14,7 +14,6 @@ TARGETS = (100, *range(-110, -201, -10))
 MIN_LEGS, MAX_LEGS = 4, 7    # 5 legs when possible, otherwise the fewest that pay
 RANK_STEPS = (50, 100, 150)  # try the best-ranked players first, then widen
 TOP_N, MAX_DOG = RANK_STEPS[-1], 10
-QB_RANK = 100       # QBs pile up yards, so for picking they count no better than this
 START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
 # season hit rates to try, strictest first: one sweep to 90%, then a second down to 80%
 SWEEPS = ((1.0, 0.95, 0.90), (1.0, 0.95, 0.90, 0.85, 0.80))
@@ -94,7 +93,7 @@ def best_combo(pool, target):
     fronts = [[(1.0, (0, 1.0, 0.0), ())]] + [[] for _ in range(MAX_LEGS)]
     for group in groups.values():
         for k in range(MAX_LEGS, 0, -1):      # downwards, so a group is used once
-            new = fronts[k] + [(d * x["dec"], (r - x["order"], pr * x["prob"], z + x["z"]), legs + (x,))
+            new = fronts[k] + [(d * x["dec"], (r - x["rank"], pr * x["prob"], z + x["z"]), legs + (x,))
                                for d, (r, pr, z), legs in fronts[k - 1] for x in group]
             new.sort(key=lambda s: (min(s[0], target), s[1]), reverse=True)
             keep, top = [], None
@@ -173,15 +172,12 @@ def pick_safe(data, odds, today, skip, skies=None):
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg * adj - line, 1), "weather": sky,
                          "rate": hit / n, "z": z, "dec": dec,
                          "rank": ranks.get(norm(name), TOP_N + 1),   # kickers go last
-                         "order": max(ranks.get(norm(name), TOP_N + 1), QB_RANK if p["pos"] == "QB" else 0),
                          "prob": min(0.99, adj * (hit + PRIOR * VIG / dec) / (n + PRIOR))})
     for target in TARGETS:
-        # top 50, then 100, then 150; each wider group keeps the better-ranked players'
-        # qualifying legs and adds its own from the strictest hit rate down.
-        # Kickers (ranked below everyone) join only after all of those fall short.
-        steps = (0, *RANK_STEPS, TOP_N + 1)
-        tries = [[x for x in legs if x["order"] <= top and (x["order"] <= prev or x["rate"] >= t)]
-                 for prev, top in zip(steps, steps[1:]) for sweep in SWEEPS for t in sweep]
+        # hit rate first, rank second: every 100% leg from the top 50, then top 100, then
+        # top 150 (kickers last) before dropping to 95%, 90%, and so on
+        tries = [[x for x in legs if x["rank"] <= top and x["rate"] >= t]
+                 for t in SWEEPS[-1] for top in (*RANK_STEPS, TOP_N + 1)]
         found = [b for b in (best_combo(pool, decimal(target)) for pool in tries) if b]
         # widen the pool to get 5 legs before settling for any other size
         best = next((b for b in found if len(b) == MIN_LEGS + 1), found[0] if found else None)
@@ -190,7 +186,7 @@ def pick_safe(data, odds, today, skip, skies=None):
                         "target": target, "same_game": len({x["game"] for x in best}) < len(best),
                         "odds": american(math.prod(x["dec"] for x in best)),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
-                        "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob", "order")} for x in best],
+                        "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
                         "result": "pending"}
     return None
 
