@@ -48,6 +48,9 @@ def load():
     games["snap"] = [round(share.get(k, 0) * 100) for k in zip(games.game_id, games.player_id)]
 
     info = sched.drop_duplicates("game_id").set_index("game_id")
+    pa, rank = defense(sched)
+    games["opp_pa"] = games.opp.map(pa)
+    games["opp_rank"] = games.opp.map(rank)
     games["date"] = games.game_id.map(info.gameday)
     games["home"] = (games.team == games.game_id.map(info.home_team)).astype(int)
     if games.empty:
@@ -55,6 +58,14 @@ def load():
     if games.duplicated(["game_id", "player_id"]).any():
         sys.exit("Duplicate player-game rows; check the source.")
     return games
+
+def defense(sched):
+    """Each team's points allowed per game this season, and its rank (1 = fewest)."""
+    done = sched[(sched.season == SEASON) & (sched.game_type == "REG")].dropna(subset=["home_score", "away_score"])
+    allowed = pd.concat([pd.DataFrame({"team": done.home_team, "pts": done.away_score}),
+                         pd.DataFrame({"team": done.away_team, "pts": done.home_score})])
+    pa = allowed.groupby("team").pts.mean().round(1)
+    return pa, pa.rank(method="min").astype(int)
 
 def main():
     games = load()
@@ -66,9 +77,10 @@ def main():
         first = g.iloc[0]
         players.append({"id": pid, "name": first.player, "team": first.team, "pos": first.pos,
             "g": [[r.date, r.opp, int(r.home)] + [int(getattr(r, k)) for k in STATS + ["snap"]]
+                  + [float(r.opp_pa), int(r.opp_rank)]
                   for r in g.itertuples()]})
     data = {"season": SEASON, "through": games.date.max(),
-            "cols": ["date", "opp", "home", *STATS, "snap"], "players": players}
+            "cols": ["date", "opp", "home", *STATS, "snap", "opp_pa", "opp_rank"], "players": players}
     (ROOT / "site" / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     print(f"{len(games)} rows, {len(players)} players, through {data['through']}")
 
