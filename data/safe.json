@@ -1,6 +1,97 @@
 [
  {
   "note": "",
+  "date": "2026-12-27",
+  "spreads_checked": true,
+  "tier": 100,
+  "target": 100,
+  "same_game": true,
+  "odds": 107,
+  "chance": 37,
+  "legs": [
+   {
+    "spread": -3.0,
+    "player": "Ashton Jeanty",
+    "stat": "REC",
+    "line": 3,
+    "odds": -387,
+    "game": "Tennessee Titans @ Las Vegas Raiders",
+    "record": "14/14",
+    "low": 3,
+    "cushion": 1.4,
+    "weather": null,
+    "rank": 58
+   },
+   {
+    "spread": -3.0,
+    "player": "Brock Purdy",
+    "stat": "PASS YDS",
+    "line": 180,
+    "odds": -810,
+    "game": "San Francisco 49ers @ Kansas City Chiefs",
+    "record": "13/13",
+    "low": 189,
+    "cushion": 87.4,
+    "weather": {
+     "wind": 2,
+     "rain": 0.0,
+     "bad": false
+    },
+    "rank": 1
+   },
+   {
+    "spread": -2.5,
+    "player": "Bryce Young",
+    "stat": "PASS YDS",
+    "line": 160,
+    "odds": -930,
+    "game": "Carolina Panthers @ Pittsburgh Steelers",
+    "record": "14/14",
+    "low": 163,
+    "cushion": 115.9,
+    "weather": {
+     "wind": 4,
+     "rain": 0.0,
+     "bad": false
+    },
+    "rank": 5
+   },
+   {
+    "spread": 3.5,
+    "player": "Javonte Williams",
+    "stat": "RUSH YDS",
+    "line": 30,
+    "odds": -780,
+    "game": "Jacksonville Jaguars @ Dallas Cowboys",
+    "record": "14/14",
+    "low": 30,
+    "cushion": 38.4,
+    "weather": null,
+    "rank": 67
+   },
+   {
+    "spread": 3.0,
+    "player": "Kenneth Walker III",
+    "stat": "CAR",
+    "line": 14,
+    "odds": -591,
+    "game": "San Francisco 49ers @ Kansas City Chiefs",
+    "record": "11/11",
+    "low": 14,
+    "cushion": 6.3,
+    "weather": {
+     "wind": 2,
+     "rain": 0.0,
+     "bad": false
+    },
+    "rank": 44
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
+  "note": "",
   "date": "2026-12-26",
   "spreads_checked": true,
   "tier": 92,
