@@ -133,9 +133,9 @@ function draw(){
   $("warn").hidden=!isOut();
   if(p){
     const g=games(p),h=hits(g,stat,+line),avg=(y,n)=>n?(y/n).toFixed(1):"–";
-    $("sub").textContent=`${p.name} (${p.pos}, ${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
-    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>CAR</th><th>RUSH YDS</th><th>AVG</th><th>RUSH TD</th><th>REC</th><th>TGT</th><th>REC YDS</th><th>AVG</th><th>REC TD</th><th>PASS YDS</th><th>FG</th></tr>"+
-      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${avg(r[4],r[3])}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${avg(r[8],r[6])}</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[12]}</td></tr>`).join("");
+    $("sub").textContent=`${p.name} (${p.pos}, ${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`)+". Opp def rank: 1 = fewest points allowed per game this season.";
+    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>Opp pts allowed</th><th>Opp def rank</th><th>CAR</th><th>RUSH YDS</th><th>AVG</th><th>RUSH TD</th><th>REC</th><th>TGT</th><th>REC YDS</th><th>AVG</th><th>REC TD</th><th>PASS YDS</th><th>FG</th></tr>"+
+      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[14]??"–"}</td><td>${r[15]??"–"}</td><td>${r[3]}</td><td>${r[4]}</td><td>${avg(r[4],r[3])}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}</td><td>${r[8]}</td><td>${avg(r[8],r[6])}</td><td>${r[9]}</td><td>${r[10]}</td><td>${r[12]}</td></tr>`).join("");
     return;
   }
   const q=norm($("q").value),team=$("team").value,match=r=>norm(r.Player).includes(q)&&(!team||r.Team===team);
