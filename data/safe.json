@@ -1,5 +1,83 @@
 [
  {
+  "note": "Weather NOT checked for: Carolina Panthers @ Pittsburgh Steelers.",
+  "date": "2026-12-27",
+  "spreads_checked": true,
+  "tier": 91,
+  "target": 100,
+  "same_game": true,
+  "odds": 112,
+  "chance": 38,
+  "legs": [
+   {
+    "spread": -3.0,
+    "player": "Brock Purdy",
+    "stat": "PASS YDS",
+    "line": 180,
+    "odds": -810,
+    "game": "San Francisco 49ers @ Kansas City Chiefs",
+    "record": "13/13",
+    "low": 189,
+    "cushion": 87.4,
+    "weather": {
+     "wind": 2,
+     "rain": 0.0,
+     "bad": false
+    },
+    "rank": 1
+   },
+   {
+    "spread": -2.5,
+    "player": "Bryce Young",
+    "stat": "PASS YDS",
+    "line": 200,
+    "odds": -276,
+    "game": "Carolina Panthers @ Pittsburgh Steelers",
+    "record": "13/14",
+    "low": 163,
+    "cushion": 75.9,
+    "weather": null,
+    "rank": 5
+   },
+   {
+    "spread": 3.0,
+    "player": "Kenneth Walker III",
+    "stat": "CAR",
+    "line": 14,
+    "odds": -591,
+    "game": "San Francisco 49ers @ Kansas City Chiefs",
+    "record": "11/11",
+    "low": 14,
+    "cushion": 6.3,
+    "weather": {
+     "wind": 2,
+     "rain": 0.0,
+     "bad": false
+    },
+    "rank": 44
+   },
+   {
+    "spread": 3.0,
+    "player": "Kenneth Walker III",
+    "stat": "RUSH YDS",
+    "line": 50,
+    "odds": -542,
+    "game": "San Francisco 49ers @ Kansas City Chiefs",
+    "record": "10/11",
+    "low": 36,
+    "cushion": 50.4,
+    "weather": {
+     "wind": 2,
+     "rain": 0.0,
+     "bad": false
+    },
+    "rank": 44
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "note": "",
   "date": "2026-12-26",
   "spreads_checked": true,
