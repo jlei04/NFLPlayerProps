@@ -20,9 +20,7 @@
     "low": 3,
     "cushion": 1.4,
     "weather": null,
-    "rank": 58,
-    "actual": 6,
-    "result": "won"
+    "rank": 58
    },
    {
     "spread": -3.0,
@@ -39,9 +37,7 @@
      "rain": 0.0,
      "bad": false
     },
-    "rank": 1,
-    "actual": 206,
-    "result": "won"
+    "rank": 1
    },
    {
     "spread": -2.5,
@@ -58,9 +54,7 @@
      "rain": 0.0,
      "bad": false
     },
-    "rank": 5,
-    "actual": 172,
-    "result": "won"
+    "rank": 5
    },
    {
     "spread": 3.5,
@@ -90,9 +84,7 @@
      "rain": 0.0,
      "bad": false
     },
-    "rank": 44,
-    "actual": 20,
-    "result": "won"
+    "rank": 44
    }
   ],
   "result": "pending",
