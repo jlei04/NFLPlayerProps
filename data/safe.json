@@ -1,6 +1,85 @@
 [
  {
   "note": "",
+  "date": "2026-12-28",
+  "spreads_checked": true,
+  "tier": 92,
+  "target": 100,
+  "same_game": true,
+  "odds": 103,
+  "chance": 38,
+  "legs": [
+   {
+    "spread": -6.5,
+    "player": "Amon-Ra St. Brown",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -720,
+    "game": "New York Giants @ Detroit Lions",
+    "record": "13/14",
+    "low": 19,
+    "cushion": 50.4,
+    "weather": null,
+    "rank": 70
+   },
+   {
+    "spread": -6.5,
+    "player": "Amon-Ra St. Brown",
+    "stat": "REC",
+    "line": 4,
+    "odds": -770,
+    "game": "New York Giants @ Detroit Lions",
+    "record": "13/14",
+    "low": 3,
+    "cushion": 2.9,
+    "weather": null,
+    "rank": 70
+   },
+   {
+    "spread": 6.5,
+    "player": "Cam Skattebo",
+    "stat": "RUSH YDS",
+    "line": 25,
+    "odds": -650,
+    "game": "New York Giants @ Detroit Lions",
+    "record": "11/12",
+    "low": 0,
+    "cushion": 37.1,
+    "weather": null,
+    "rank": 82
+   },
+   {
+    "spread": -6.5,
+    "player": "Jahmyr Gibbs",
+    "stat": "CAR",
+    "line": 16,
+    "odds": -620,
+    "game": "New York Giants @ Detroit Lions",
+    "record": "12/13",
+    "low": 15,
+    "cushion": 6.0,
+    "weather": null,
+    "rank": 40
+   },
+   {
+    "spread": -6.5,
+    "player": "Jameson Williams",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -561,
+    "game": "New York Giants @ Detroit Lions",
+    "record": "13/14",
+    "low": 28,
+    "cushion": 35.5,
+    "weather": null,
+    "rank": 97
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
+  "note": "",
   "date": "2026-12-27",
   "spreads_checked": true,
   "tier": 100,
@@ -73,7 +152,9 @@
     "low": 30,
     "cushion": 38.4,
     "weather": null,
-    "rank": 67
+    "rank": 67,
+    "actual": 42,
+    "result": "won"
    },
    {
     "spread": 3.0,
@@ -95,7 +176,7 @@
     "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "won",
   "injuries_checked": true
  },
  {
