@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from weather import forecast, STADIUMS
+import oddslog
 
 # ---- the rules: edit these to change how picks are made ----
 MIN_GAMES, MIN_L10 = 5, 0.80
@@ -211,6 +212,9 @@ def main():
     odds_file = ROOT / "data" / "odds.json"
     odds = json.loads(odds_file.read_text()) if odds_file.exists() else {"players": {}}
     today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    log = oddslog.record(odds)
+    oddslog.grade(log, data, STATS, norm)
+    (ROOT / "site" / "log.json").write_text(json.dumps(oddslog.summary(log), separators=(",", ":")))
     (ROOT / "site" / "rankings.json").write_text(json.dumps(ranking(data)))
     skip = injured()
     OUT.parent.mkdir(exist_ok=True)
