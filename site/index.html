@@ -70,8 +70,8 @@ function row(p){
   return o;
 }
 const TEAM={"Arizona Cardinals":"ARI","Atlanta Falcons":"ATL","Baltimore Ravens":"BAL","Buffalo Bills":"BUF","Carolina Panthers":"CAR","Chicago Bears":"CHI","Cincinnati Bengals":"CIN","Cleveland Browns":"CLE","Dallas Cowboys":"DAL","Denver Broncos":"DEN","Detroit Lions":"DET","Green Bay Packers":"GB","Houston Texans":"HOU","Indianapolis Colts":"IND","Jacksonville Jaguars":"JAX","Kansas City Chiefs":"KC","Las Vegas Raiders":"LV","Los Angeles Chargers":"LAC","Los Angeles Rams":"LA","Miami Dolphins":"MIA","Minnesota Vikings":"MIN","New England Patriots":"NE","New Orleans Saints":"NO","New York Giants":"NYG","New York Jets":"NYJ","Philadelphia Eagles":"PHI","Pittsburgh Steelers":"PIT","San Francisco 49ers":"SF","Seattle Seahawks":"SEA","Tampa Bay Buccaneers":"TB","Tennessee Titans":"TEN","Washington Commanders":"WAS"};
-// same order as the NBA site's parlay: hit-rate group, ranks 1-100 before the rest, estimated chance
-// (nudged up for the top 20), rank, buffer; chances within 0.01 are settled by the recent buffer
+// same order as the NBA site's parlay: hit-rate group, first two rank groups before the rest, estimated chance
+// (nudged up for the very top of each position), rank, buffer; chances within 0.01 are settled by the recent buffer
 const step=h=>h>=100?0:h>=95?1:h>=90?2:h>=85?3:4;
 function strength(p,stat,line,odds){
   const spread=v=>{const a=v.reduce((t,x)=>t+x,0)/v.length;return (a-line)/(Math.sqrt(v.reduce((t,x)=>t+(x-a)**2,0)/v.length)||1)};
@@ -79,8 +79,8 @@ function strength(p,stat,line,odds){
   return {chance:(v.filter(x=>x>=line).length+10*0.95/dec)/(v.length+10),buffer:spread(v),recent:spread(v.slice(0,10))};
 }
 function parlaySort(rows){
-  const group=x=>step(x["Hit %"])*2+(x.Rank>100?1:0),score=x=>x.s.chance+(x.Rank<=20?0.02:0);
-  const left=rows.slice().sort((a,b)=>group(a)-group(b)||score(b)-score(a)||a.Rank-b.Rank||b.s.buffer-a.s.buffer),out=[];
+  const group=x=>step(x["Hit %"])*2+(x.step>2?1:0),score=x=>x.s.chance+(x.pct<=0.13?0.02:0);
+  const left=rows.slice().sort((a,b)=>group(a)-group(b)||score(b)-score(a)||a.pct-b.pct||b.s.buffer-a.s.buffer),out=[];
   while(left.length){
     let n=1;
     while(n<left.length&&group(left[n])===group(left[0])&&score(left[0])-score(left[n])<=0.01)n++;
@@ -92,8 +92,11 @@ function parlaySort(rows){
 function slipOrder(legs){
   const by=new Map(D.players.map(p=>[key(p.name),p]));
   return parlaySort(legs.map(l=>{const p=by.get(key(l.player)),[h,n]=l.record.split("/");
-    return {l,"Hit %":100*h/n,Rank:l.rank??999,s:p?strength(p,l.stat,l.line,l.odds):{chance:0,buffer:0,recent:0}}})).map(x=>x.l);
+    return {l,"Hit %":100*h/n,...rankOf(l.player),s:p?strength(p,l.stat,l.line,l.odds):{chance:0,buffer:0,recent:0}}})).map(x=>x.l);
 }
+// rank within position; kickers come after every ranked player
+function rankOf(name){const r=RK.find(r=>key(r.name)===key(name));return r?{Rank:r.rank,step:r.step,pct:r.pct}:{Rank:999,step:4,pct:1.01}}
+const posOf=name=>(D.players.find(p=>key(p.name)===key(name))||{}).pos??"–";
 // each team's scoring-defense rank, taken from the game logs
 function defRanks(){const m={};for(const p of D.players)for(const r of p.g)if(r[15]!=null)m[r[1]]=r[15];return m}
 function legRows(){
@@ -111,7 +114,7 @@ function legRows(){
       if(hit<80||odds<-1000)continue;
       if((cat==="rush"&&!["CAR","RUSH YDS","TD"].includes(stat))||(cat==="recv"&&!["REC","REC YDS","TD"].includes(stat)))continue;
       if(cat==="rush"&&!inCat.rush(p)||cat==="recv"&&!inCat.recv(p))continue;
-      rows.push({Player:p.name,id:p.id,Rank:(RK.find(r=>key(r.name)===key(p.name))||{}).rank??(p.pos==="K"?151:152),Team:p.team,s:strength(p,stat,line,odds),"Opp def rank":def[opp]??null,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
+      rows.push({Player:p.name,id:p.id,Pos:p.pos,...rankOf(p.name),Team:p.team,s:strength(p,stat,line,odds),"Opp def rank":def[opp]??null,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
         "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
     }
   }
@@ -138,9 +141,9 @@ function drawParlay(){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>!NOT_COUNTED.includes(d.date)&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
-  $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}</td></tr>`+
-    slipOrder(d.legs).map(l=>`<tr><td>${esc(l.player)}</td><td>${l.rank&&l.rank<=150?l.rank:"–"}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+  $("t").innerHTML=`<tr><th>Player</th><th>Pos</th><th>Pos rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}</td></tr>`+
+    slipOrder(d.legs).map(l=>`<tr><td>${esc(l.player)}</td><td>${esc(posOf(l.player))}</td><td>${(l.pos?l.rank:(r=>r<999?r:null)(rankOf(l.player).Rank))??"–"}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
@@ -180,9 +183,9 @@ function drawLog(){
 }
 function drawRanks(){
   for(const i of ["q","team","n","stat","line","back","cat"])if($(i))$(i).hidden=true;
-  $("sub").textContent="Top 150 by rushing, receiving and passing yards per game, minimum 5 games.";
-  $("t").innerHTML="<tr>"+["Rank","Player","Team","GP","Rush yds","Rec yds","Pass yds","Total","Starts (last 10)"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
-    RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td></tr>`).join("");
+  $("sub").textContent="Ranked within each position by rushing, receiving and passing yards per game, minimum 5 games. Groups: QB 8/16/24, RB 15/30/45, WR 20/40/60, TE 7/14/21.";
+  $("t").innerHTML="<tr>"+["Pos","Rank","Group","Player","Team","GP","Rush yds","Rec yds","Pass yds","Total","Starts (last 10)"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
+    RK.map(r=>`<tr><td>${esc(r.pos)}</td><td>${r.rank}</td><td>${r.step}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td></tr>`).join("");
 }
 function draw(){
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
@@ -209,10 +212,10 @@ function draw(){
   if(view==="log")return drawLog();
   if(view==="legs"){
     const rows=sort==="Parlay"?parlaySort(legRows().filter(match)):legRows().filter(match).sort(sorter);
-    $("sub").textContent=(rows.length?"DraftKings odds.":"No qualifying legs with odds to show right now.")+" 5+ games, hit 80%+, odds -1000 or longer. Sorted like the Safe parlay tab: hit-rate group, ranks 1-100 first, then estimated chance. Tap a column to re-sort, or this tab to reset. Opp def rank: 1 = fewest points allowed.";
-    table(["Player","Rank","Leg","Odds","Hit %","Last 10 %","Edge","Opp def rank","GP","Team","Odds date"],rows,(c,r)=>
+    $("sub").textContent=(rows.length?"DraftKings odds.":"No qualifying legs with odds to show right now.")+" 5+ games, hit 80%+, odds -1000 or longer. Sorted like the Safe parlay tab: hit-rate group, each position's top two rank groups first, then estimated chance. Rank is within the position. Tap a column to re-sort, or this tab to reset. Opp def rank: 1 = fewest points allowed.";
+    table(["Player","Pos","Rank","Leg","Odds","Hit %","Last 10 %","Edge","Opp def rank","GP","Team","Odds date"],rows,(c,r)=>
       c==="Player"?link(r,`data-stat="${r.stat}" data-line="${r.line}"`):
-      c==="Rank"?`<td>${r[c]<=150?r[c]:"–"}</td>`:
+      c==="Rank"?`<td>${r[c]<999?r[c]:"–"}</td>`:
       c==="Opp def rank"?`<td>${r[c]??"–"}</td>`:
       c==="Odds"?`<td>${price(r[c])}</td>`:
       c==="Edge"?`<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`:
