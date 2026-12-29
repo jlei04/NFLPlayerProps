@@ -20,7 +20,9 @@
     "low": 19,
     "cushion": 50.4,
     "weather": null,
-    "rank": 70
+    "rank": 70,
+    "actual": 104,
+    "result": "won"
    },
    {
     "spread": -6.5,
@@ -33,7 +35,9 @@
     "low": 3,
     "cushion": 2.9,
     "weather": null,
-    "rank": 70
+    "rank": 70,
+    "actual": 5,
+    "result": "won"
    },
    {
     "spread": 6.5,
@@ -46,7 +50,9 @@
     "low": 0,
     "cushion": 37.1,
     "weather": null,
-    "rank": 82
+    "rank": 82,
+    "actual": 16,
+    "result": "lost"
    },
    {
     "spread": -6.5,
@@ -59,7 +65,9 @@
     "low": 15,
     "cushion": 6.0,
     "weather": null,
-    "rank": 40
+    "rank": 40,
+    "actual": 25,
+    "result": "won"
    },
    {
     "spread": -6.5,
@@ -72,10 +80,12 @@
     "low": 28,
     "cushion": 35.5,
     "weather": null,
-    "rank": 97
+    "rank": 97,
+    "actual": 94,
+    "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": true,
   "backups": [
    {
@@ -92,7 +102,9 @@
     "pos": "K",
     "rank": null,
     "replaces": "Cam Skattebo 25+ RUSH YDS",
-    "slip_odds": 106
+    "slip_odds": 106,
+    "actual": 1,
+    "result": "won"
    }
   ],
   "backups_late": false
