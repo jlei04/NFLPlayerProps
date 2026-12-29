@@ -76,7 +76,26 @@
    }
   ],
   "result": "pending",
-  "injuries_checked": true
+  "injuries_checked": true,
+  "backups": [
+   {
+    "spread": -6.5,
+    "player": "Jake Bates",
+    "stat": "FG",
+    "line": 1,
+    "odds": -585,
+    "game": "New York Giants @ Detroit Lions",
+    "record": "13/14",
+    "low": 0,
+    "cushion": 0.7,
+    "weather": null,
+    "pos": "K",
+    "rank": null,
+    "replaces": "Cam Skattebo 25+ RUSH YDS",
+    "slip_odds": 106
+   }
+  ],
+  "backups_late": false
  },
  {
   "note": "",
@@ -266,7 +285,28 @@
    }
   ],
   "result": "lost",
-  "injuries_checked": true
+  "injuries_checked": true,
+  "backups": [
+   {
+    "spread": 7.0,
+    "player": "Stefon Diggs",
+    "stat": "REC",
+    "line": 3,
+    "odds": -394,
+    "game": "Washington Commanders @ Minnesota Vikings",
+    "record": "13/13",
+    "low": 3,
+    "cushion": 1.5,
+    "weather": null,
+    "pos": "WR",
+    "rank": 38,
+    "replaces": "Aaron Jones 15+ RUSH YDS",
+    "slip_odds": 131,
+    "actual": 1,
+    "result": "lost"
+   }
+  ],
+  "backups_late": true
  },
  {
   "date": "2026-12-25",
@@ -349,7 +389,46 @@
    }
   ],
   "result": "won",
-  "injuries_checked": true
+  "injuries_checked": true,
+  "backups": [
+   {
+    "spread": -3.5,
+    "player": "Rome Odunze",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -477,
+    "game": "Green Bay Packers @ Chicago Bears",
+    "record": "14/14",
+    "low": 39,
+    "cushion": 38.1,
+    "weather": null,
+    "pos": "WR",
+    "rank": 22,
+    "replaces": "Kyren Williams 4+ CAR",
+    "slip_odds": 101,
+    "actual": 16,
+    "result": "lost"
+   },
+   {
+    "spread": -3.5,
+    "player": "Luther Burden III",
+    "stat": "REC YDS",
+    "line": 30,
+    "odds": -396,
+    "game": "Green Bay Packers @ Chicago Bears",
+    "record": "13/14",
+    "low": 10,
+    "cushion": 33.3,
+    "weather": null,
+    "pos": "WR",
+    "rank": 25,
+    "replaces": "Kyren Williams 10+ RUSH YDS",
+    "slip_odds": 107,
+    "actual": 22,
+    "result": "lost"
+   }
+  ],
+  "backups_late": true
  },
  {
   "date": "2026-12-24",
