@@ -14,7 +14,7 @@ VIG = 0.95          # shave the price's implied chance to remove the book's cut
 TARGETS = (100, *range(-110, -201, -10))
 MIN_LEGS, MAX_LEGS = 4, 7    # 5 legs when possible, otherwise the fewest that pay
 # players are ranked within their position; try each position's first group, then widen
-RANK_STEPS = {"QB": (8, 16, 24), "RB": (15, 30, 45), "WR": (20, 40, 60), "TE": (7, 14, 21)}
+RANK_STEPS = {"QB": (8, 16, 25), "RB": (15, 30, 50), "WR": (20, 40, 75), "TE": (7, 14, 25)}
 MAX_DOG = 10
 SNAP_FLAG = 60      # RBs under this snap share get a runner-up leg offered
 START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
