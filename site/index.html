@@ -201,7 +201,7 @@ function drawLog(){
 }
 function drawRanks(){
   for(const i of ["q","team","n","stat","line","back","cat"])if($(i))$(i).hidden=true;
-  $("sub").textContent="Ranked within each position by rushing, receiving and passing yards per game, minimum 5 games. Groups: QB 8/16/24, RB 15/30/45, WR 20/40/60, TE 7/14/21.";
+  $("sub").textContent="Ranked within each position by rushing, receiving and passing yards per game, minimum 5 games. Groups: QB 8/16/25, RB 15/30/50, WR 20/40/75, TE 7/14/25.";
   $("t").innerHTML="<tr>"+["Pos","Rank","Group","Player","Team","GP","Rush yds","Rec yds","Pass yds","Total","Starts (last 10)"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
     RK.map(r=>`<tr><td>${esc(r.pos)}</td><td>${r.rank}</td><td>${r.step}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["ryd","reyd","pyd","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td></tr>`).join("");
 }
