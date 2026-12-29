@@ -27,3 +27,10 @@ The workflow commits `data/odds.json`, so `git pull` before your next push.
 - Stats: nflverse (CC BY 4.0), regular season only. Odds: The Odds API.
 - Odds are pulled for games on the day of the run, and stop before 490 credits a month.
 - Next season: set `SEASON`.
+
+## Reviewing a parlay
+Check every leg before betting:
+- **Snap share:** a running back under 60% of snaps over the last 3 games is sharing the backfield. The site marks the leg with ⚠ and notes it on the Safe parlay tab. It is a warning only; the pick does not change.
+- **Run or pass defense:** Opp def rank is points allowed, so also check what the opponent allows in the leg's own stat.
+- **Game script:** an underdog that falls behind usually runs less.
+- **Weather:** wind or rain lowers passing and receiving legs.
