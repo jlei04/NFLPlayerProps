@@ -156,8 +156,12 @@ function drawParlay(){
   const done=list.filter(d=>!NOT_COUNTED.includes(d.date)&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Pos</th><th>Pos rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}${snapNote(d)}</td></tr>`+
+    `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}${snapNote(d)}${backupNote(d)}</td></tr>`+
     slipOrder(d.legs).map(l=>`<tr><td>${esc(l.player)}</td><td>${esc(posOf(l.player))}</td><td>${(l.pos?l.rank:(r=>r<999?r:null)(rankOf(l.player).Rank))??"–"}</td><td>${l.line}+ ${l.stat}${flag(sharedSnaps(l.player,d.date))}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+}
+// the picker's next best leg for each flagged one
+function backupNote(d){
+  return (d.backups||[]).map(b=>`<br><strong>Consider swapping ${esc(b.replaces)} for ${esc(b.player)} ${b.line}+ ${esc(b.stat)} (${price(b.odds)}, ${b.record} this season). Slip would be about ${price(b.slip_odds)}.${b.result?` Runner-up ${esc(b.result)}${b.actual!=null?` (${b.actual})`:""}.`:""}</strong>`).join("");
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
