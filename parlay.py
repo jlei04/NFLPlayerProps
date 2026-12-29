@@ -16,6 +16,7 @@ MIN_LEGS, MAX_LEGS = 4, 7    # 5 legs when possible, otherwise the fewest that p
 # players are ranked within their position; try each position's first group, then widen
 RANK_STEPS = {"QB": (8, 16, 24), "RB": (15, 30, 45), "WR": (20, 40, 60), "TE": (7, 14, 21)}
 MAX_DOG = 10
+SNAP_FLAG = 60      # RBs under this snap share get a runner-up leg offered
 START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
 # season hit rates to try, strictest first: one sweep to 90%, then a second down to 80%
 SWEEPS = ((1.0, 0.95, 0.90), (1.0, 0.95, 0.90, 0.85, 0.80))
@@ -139,8 +140,8 @@ def weather_note(skies):
         notes.append("Weather NOT checked for: " + "; ".join(missed) + ".")
     return " ".join(notes)
 
-def pick_safe(data, odds, today, skip, skies=None):
-    """Try +100 at every hit-rate tier first; only then try -200."""
+def qualifying(data, odds, today, skip, skies):
+    """Every leg that passes the rules today, and the big underdogs (None if not checked)."""
     ranks = {norm(x["name"]): x for x in ranking(data)}
     ok = set(ranks)
     # kickers gain no yards, so ranking cannot apply; used only if players fall short
@@ -148,7 +149,7 @@ def pick_safe(data, odds, today, skip, skies=None):
     dogs = big_underdogs(odds, today)
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
-    legs, skies = [], {} if skies is None else skies
+    legs = []
     for name, o in odds["players"].items():
         p = players.get(norm(name))
         if (not p or o["date"] != today or norm(name) in skip or norm(name) not in ok
@@ -184,6 +185,45 @@ def pick_safe(data, odds, today, skip, skies=None):
                          "step": ranks.get(norm(name), {}).get("step", 4),     # kickers go last
                          "pct": ranks.get(norm(name), {}).get("pct", 1.01),    # rank as a share of its position
                          "prob": min(0.99, adj * (hit + PRIOR * VIG / dec) / (n + PRIOR))})
+    return legs, dogs
+
+def public(leg):
+    return {a: b for a, b in leg.items() if a not in ("rate", "z", "dec", "prob", "step", "pct")}
+
+def shares_backfield(data, name, day):
+    """Same rule as the page: a RB under 60% of snaps over the 3 games before that day."""
+    p = next((p for p in data["players"] if norm(p["name"]) == norm(name)), None)
+    if not p or p["pos"] not in ("RB", "FB"):
+        return False
+    v = [r[data["cols"].index("snap")] for r in p["g"] if r[0] < day][:3]
+    return bool(v) and int(sum(v) / len(v) + 0.5) < SNAP_FLAG
+
+def runners_up(data, slip, pool):
+    """For each flagged leg, the next best leg that is not flagged, and the new slip odds.
+
+    Prefers one that keeps the target payout, then hit-rate tier, rank group and chance.
+    """
+    day, target = slip["date"], decimal(slip.get("target", 100))
+    now, out = list(slip["legs"]), []
+    pool = [x for x in pool if not shares_backfield(data, x["player"], day)]
+    for i, leg in enumerate(slip["legs"]):
+        if not shares_backfield(data, leg["player"], day):
+            continue
+        used = {(x["player"], x["stat"]) for x in now}
+        rest = math.prod(decimal(x["odds"]) for j, x in enumerate(now) if j != i)
+        options = [x for x in pool if (x["player"], x["stat"]) not in used]
+        if not options:
+            continue
+        best = max(options, key=lambda x: (rest * x["dec"] >= target - 1e-9,
+                   sum(x["rate"] >= t for t in SWEEPS[-1]), -x["step"], x["prob"]))
+        now[i] = public(best)
+        out.append({**now[i], "replaces": f'{leg["player"]} {leg["line"]}+ {leg["stat"]}',
+                    "slip_odds": american(rest * best["dec"])})
+    return out
+
+def pick_safe(data, odds, today, skip, skies=None):
+    """Try +100 at every hit-rate tier first; only then try -200."""
+    legs, dogs = qualifying(data, odds, today, skip, skies := {} if skies is None else skies)
     for target in TARGETS:
         # hit rate first, rank second: every 100% leg from each position's first group, then
         # second, then third (kickers last) before dropping to 95%, 90%, and so on
@@ -197,7 +237,7 @@ def pick_safe(data, odds, today, skip, skies=None):
                         "target": target, "same_game": len({x["game"] for x in best}) < len(best),
                         "odds": american(math.prod(x["dec"] for x in best)),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
-                        "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob", "step", "pct")} for x in best],
+                        "legs": [public(x) for x in best],
                         "result": "pending"}
     return None
 
@@ -242,6 +282,18 @@ def main():
                 history.insert(0, new)
             else:
                 print(f"{filename}: no qualifying parlay today.")
+        for slip in history:
+            d = slip["date"]
+            if "backups" not in slip and d in log and any(shares_backfield(data, x["player"], d) for x in slip["legs"]):
+                # that day's logged lines, with stats from before that day only
+                before = {**data, "players": [{**p, "g": g} for p in data["players"]
+                                              if (g := [r for r in p["g"] if r[0] < d])]}
+                lines = {"players": {n: {**e, "date": d, "legs": [x[:3] for x in e["legs"]]} for n, e in log[d].items()},
+                         "spreads": odds.get("spreads", {})}
+                pool = qualifying(before, lines, d, (skip or set()) if d == today else set(), {})[0]
+                slip["backups"] = runners_up(before, slip, pool)
+                slip["backups_late"] = d != today      # worked out after that day
+            grade({"date": d, "legs": slip.get("backups", [])}, data) if slip.get("backups") else None
         reason = "" if any(d["date"] == today for d in history) else "No parlay met the rules when this ran."
         (ROOT / "site" / "status.json").write_text(json.dumps({"date": today, "reason": reason, "weather": weather_note(skies)}))
         path.write_text(json.dumps(history, indent=1))
