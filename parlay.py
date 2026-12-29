@@ -13,8 +13,9 @@ VIG = 0.95          # shave the price's implied chance to remove the book's cut
 # +100 first, then the closest payout to it, down to -200
 TARGETS = (100, *range(-110, -201, -10))
 MIN_LEGS, MAX_LEGS = 4, 7    # 5 legs when possible, otherwise the fewest that pay
-RANK_STEPS = (50, 100, 150)  # try the best-ranked players first, then widen
-TOP_N, MAX_DOG = RANK_STEPS[-1], 10
+# players are ranked within their position; try each position's first group, then widen
+RANK_STEPS = {"QB": (8, 16, 24), "RB": (15, 30, 45), "WR": (20, 40, 60), "TE": (7, 14, 21)}
+MAX_DOG = 10
 START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rule
 # season hit rates to try, strictest first: one sweep to 90%, then a second down to 80%
 SWEEPS = ((1.0, 0.95, 0.90), (1.0, 0.95, 0.90, 0.85, 0.80))
@@ -47,7 +48,7 @@ TEAMS = dict(x.split(":")[::-1] for x in (
     "ARI:Arizona Cardinals,ATL:Atlanta Falcons,BAL:Baltimore Ravens,BUF:Buffalo Bills,CAR:Carolina Panthers,CHI:Chicago Bears,CIN:Cincinnati Bengals,CLE:Cleveland Browns,DAL:Dallas Cowboys,DEN:Denver Broncos,DET:Detroit Lions,GB:Green Bay Packers,HOU:Houston Texans,IND:Indianapolis Colts,JAX:Jacksonville Jaguars,KC:Kansas City Chiefs,LV:Las Vegas Raiders,LAC:Los Angeles Chargers,LA:Los Angeles Rams,MIA:Miami Dolphins,MIN:Minnesota Vikings,NE:New England Patriots,NO:New Orleans Saints,NYG:New York Giants,NYJ:New York Jets,PHI:Philadelphia Eagles,PIT:Pittsburgh Steelers,SF:San Francisco 49ers,SEA:Seattle Seahawks,TB:Tampa Bay Buccaneers,TEN:Tennessee Titans,WAS:Washington Commanders").split(","))
 
 def ranking(data):
-    """Top players by rushing + receiving + passing yards per game."""
+    """Top players at each position by rushing + receiving + passing yards per game."""
     col = data["cols"].index
     played = {}
     for p in data["players"]:
@@ -59,10 +60,17 @@ def ranking(data):
             continue
         avg = {k: sum(r[col(k)] for r in p["g"]) / n for k in ("ryd", "reyd", "pyd")}
         last = [r[col("snap")] for r in p["g"][:10]]
-        rows.append({"name": p["name"], "team": p["team"], "gp": n, **avg, "total": sum(avg.values()),
+        pos = "RB" if p["pos"] == "FB" else p["pos"]
+        if pos not in RANK_STEPS:
+            continue
+        rows.append({"name": p["name"], "pos": pos, "team": p["team"], "gp": n, **avg, "total": sum(avg.values()),
                      "starts": sum(x >= START_SNAP for x in last)})
     rows.sort(key=lambda x: x["total"], reverse=True)
-    return [{**x, "rank": i} for i, x in enumerate(rows[:TOP_N], 1)]
+    out = []
+    for pos, steps in RANK_STEPS.items():
+        for i, x in enumerate([x for x in rows if x["pos"] == pos][:steps[-1]], 1):
+            out.append({**x, "rank": i, "step": 1 + sum(i > s for s in steps), "pct": i / steps[-1]})
+    return out
 
 def big_underdogs(odds, today):
     """Teams getting more than MAX_DOG points today, or None if there are no spreads."""
@@ -79,7 +87,7 @@ def american(dec):
 
 def best_combo(pool, target):
     """Best parlay paying at least `target` (decimal): fewest legs, then the
-    best-ranked players (lowest rank total), then highest chance. A 5-leg slip
+    best-ranked players (lowest total of position ranks, scaled), then highest chance. A 5-leg slip
     is used over a 4-leg one whenever it reaches the payout; pick_safe widens
     the pool to find one.
 
@@ -94,7 +102,7 @@ def best_combo(pool, target):
     fronts = [[(1.0, (0, 1.0, 0.0), ())]] + [[] for _ in range(MAX_LEGS)]
     for group in groups.values():
         for k in range(MAX_LEGS, 0, -1):      # downwards, so a group is used once
-            new = fronts[k] + [(d * x["dec"], (r - x["rank"], pr * x["prob"], z + x["z"]), legs + (x,))
+            new = fronts[k] + [(d * x["dec"], (r - x["pct"], pr * x["prob"], z + x["z"]), legs + (x,))
                                for d, (r, pr, z), legs in fronts[k - 1] for x in group]
             new.sort(key=lambda s: (min(s[0], target), s[1]), reverse=True)
             keep, top = [], None
@@ -133,7 +141,7 @@ def weather_note(skies):
 
 def pick_safe(data, odds, today, skip, skies=None):
     """Try +100 at every hit-rate tier first; only then try -200."""
-    ranks = {norm(x["name"]): x["rank"] for x in ranking(data)}
+    ranks = {norm(x["name"]): x for x in ranking(data)}
     ok = set(ranks)
     # kickers gain no yards, so ranking cannot apply; used only if players fall short
     ok |= {norm(x["name"]) for x in data["players"] if x["pos"] == "K"}
@@ -172,13 +180,15 @@ def pick_safe(data, odds, today, skip, skies=None):
             legs.append({"spread": spread, "player": name, "stat": stat, "line": line, "odds": price, "game": o["game"],
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg * adj - line, 1), "weather": sky,
                          "rate": hit / n, "z": z, "dec": dec,
-                         "rank": ranks.get(norm(name), TOP_N + 1),   # kickers go last
+                         "pos": p["pos"], "rank": ranks.get(norm(name), {}).get("rank"),
+                         "step": ranks.get(norm(name), {}).get("step", 4),     # kickers go last
+                         "pct": ranks.get(norm(name), {}).get("pct", 1.01),    # rank as a share of its position
                          "prob": min(0.99, adj * (hit + PRIOR * VIG / dec) / (n + PRIOR))})
     for target in TARGETS:
-        # hit rate first, rank second: every 100% leg from the top 50, then top 100, then
-        # top 150 (kickers last) before dropping to 95%, 90%, and so on
-        tries = [[x for x in legs if x["rank"] <= top and x["rate"] >= t]
-                 for t in SWEEPS[-1] for top in (*RANK_STEPS, TOP_N + 1)]
+        # hit rate first, rank second: every 100% leg from each position's first group, then
+        # second, then third (kickers last) before dropping to 95%, 90%, and so on
+        tries = [[x for x in legs if x["step"] <= s and x["rate"] >= t]
+                 for t in SWEEPS[-1] for s in (1, 2, 3, 4)]
         found = [b for b in (best_combo(pool, decimal(target)) for pool in tries) if b]
         # widen the pool to get 5 legs before settling for any other size
         best = next((b for b in found if len(b) == MIN_LEGS + 1), found[0] if found else None)
@@ -187,7 +197,7 @@ def pick_safe(data, odds, today, skip, skies=None):
                         "target": target, "same_game": len({x["game"] for x in best}) < len(best),
                         "odds": american(math.prod(x["dec"] for x in best)),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
-                        "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
+                        "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob", "step", "pct")} for x in best],
                         "result": "pending"}
     return None
 
