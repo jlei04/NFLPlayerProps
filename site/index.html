@@ -97,6 +97,20 @@ function slipOrder(legs){
 // rank within position; kickers come after every ranked player
 function rankOf(name){const r=RK.find(r=>key(r.name)===key(name));return r?{Rank:r.rank,step:r.step,pct:r.pct}:{Rank:999,step:4,pct:1.01}}
 const posOf=name=>(D.players.find(p=>key(p.name)===key(name))||{}).pos??"–";
+// a running back who played under 60% of snaps (last 3 games before that day) is sharing the backfield
+const SNAP_FLAG=60;
+function sharedSnaps(name,date){
+  const p=D.players.find(p=>key(p.name)===key(name));
+  if(!p||!["RB","FB"].includes(p.pos))return null;
+  const v=p.g.filter(r=>!date||r[0]<date).slice(0,3).map(r=>r[13]);
+  const s=v.length?Math.round(v.reduce((a,x)=>a+x,0)/v.length):null;
+  return s!=null&&s<SNAP_FLAG?s:null;
+}
+const flag=s=>s==null?"":` <span class="neg" title="Shared backfield">⚠ ${s}% snaps</span>`;
+function snapNote(d){
+  const m=new Map(d.legs.map(l=>[l.player,sharedSnaps(l.player,d.date)]).filter(([,s])=>s!=null));
+  return m.size?`<br><strong>SHARED BACKFIELD: ${[...m].map(([n,s])=>`${esc(n)} (${s}% of snaps)`).join(", ")}. Under ${SNAP_FLAG}% over the last 3 games, so check this leg before betting.</strong>`:"";
+}
 // each team's scoring-defense rank, taken from the game logs
 function defRanks(){const m={};for(const p of D.players)for(const r of p.g)if(r[15]!=null)m[r[1]]=r[15];return m}
 function legRows(){
@@ -142,8 +156,8 @@ function drawParlay(){
   const done=list.filter(d=>!NOT_COUNTED.includes(d.date)&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Pos</th><th>Pos rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}</td></tr>`+
-    slipOrder(d.legs).map(l=>`<tr><td>${esc(l.player)}</td><td>${esc(posOf(l.player))}</td><td>${(l.pos?l.rank:(r=>r<999?r:null)(rankOf(l.player).Rank))??"–"}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+    `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}${snapNote(d)}</td></tr>`+
+    slipOrder(d.legs).map(l=>`<tr><td>${esc(l.player)}</td><td>${esc(posOf(l.player))}</td><td>${(l.pos?l.rank:(r=>r<999?r:null)(rankOf(l.player).Rank))??"–"}</td><td>${l.line}+ ${l.stat}${flag(sharedSnaps(l.player,d.date))}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
@@ -216,6 +230,7 @@ function draw(){
     table(["Player","Pos","Rank","Leg","Odds","Hit %","Last 10 %","Edge","Opp def rank","GP","Team","Odds date"],rows,(c,r)=>
       c==="Player"?link(r,`data-stat="${r.stat}" data-line="${r.line}"`):
       c==="Rank"?`<td>${r[c]<999?r[c]:"–"}</td>`:
+      c==="Leg"?`<td>${esc(r[c])}${flag(sharedSnaps(r.Player))}</td>`:
       c==="Opp def rank"?`<td>${r[c]??"–"}</td>`:
       c==="Odds"?`<td>${price(r[c])}</td>`:
       c==="Edge"?`<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`:
