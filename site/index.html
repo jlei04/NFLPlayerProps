@@ -18,6 +18,7 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
 td.pos{color:#1d8a4a;font-weight:600}td.neg{color:#d0342c;font-weight:600}
 tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--bg))}
+small.vs{display:block;color:var(--mute);font-size:12px}
 </style></head><body>
 <h1>Big Papi Ballers NFL Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1>
 <p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee.</p>
@@ -111,6 +112,13 @@ function snapNote(d){
   const m=new Map(d.legs.map(l=>[l.player,sharedSnaps(l.player,d.date)]).filter(([,s])=>s!=null));
   return m.size?`<br><strong>SHARED BACKFIELD: ${[...m].map(([n,s])=>`${esc(n)} (${s}% of snaps)`).join(", ")}. Under ${SNAP_FLAG}% over the last 3 games, so check this leg before betting.</strong>`:"";
 }
+// what the player did in this stat in earlier games this season against the opponent in this matchup
+function lastVs(name,game,stat,date){
+  const p=D.players.find(p=>key(p.name)===key(name)),sides=(game||"").split(" @ ").map(t=>TEAM[t]);
+  if(!p||!sides.includes(p.team))return "";
+  const opp=sides.find(t=>t!==p.team),v=p.g.filter(r=>r[1]===opp&&r[0]<date);
+  return v.length?`<small class="vs">vs ${esc(opp)}: ${v.map(r=>`${r[IDX[stat]]} ${esc(stat)} on ${md(r[0])}`).join(", ")}</small>`:"";
+}
 // each team's scoring-defense rank, taken from the game logs
 function defRanks(){const m={};for(const p of D.players)for(const r of p.g)if(r[15]!=null)m[r[1]]=r[15];return m}
 function legRows(){
@@ -128,7 +136,7 @@ function legRows(){
       if(hit<80||odds<-1000)continue;
       if((cat==="rush"&&!["CAR","RUSH YDS","TD"].includes(stat))||(cat==="recv"&&!["REC","REC YDS","TD"].includes(stat)))continue;
       if(cat==="rush"&&!inCat.rush(p)||cat==="recv"&&!inCat.recv(p))continue;
-      rows.push({Player:p.name,id:p.id,Pos:p.pos,...rankOf(p.name),Team:p.team,s:strength(p,stat,line,odds),"Opp def rank":def[opp]??null,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
+      rows.push({Player:p.name,id:p.id,Pos:p.pos,...rankOf(p.name),Team:p.team,s:strength(p,stat,line,odds),"Opp def rank":def[opp]??null,Leg:`${line}+ ${stat}`,stat,line,game:o.game,GP:p.g.length,
         "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
     }
   }
@@ -157,7 +165,7 @@ function drawParlay(){
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":(none?"No qualifying parlay today.":"No pick for today yet."))+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Pos</th><th>Pos rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Spread</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
     `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.target?` (target ${price(d.target)}, ${d.tier}% tier)`:""}, est. ${d.chance}% chance, ${esc(d.result)}${NOT_COUNTED.includes(d.date)?" (not counted in record)":""}${d.injuries_checked?"":" (injuries NOT checked)"}${d.spreads_checked===false?" (underdog filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}${d.note?`<br><strong>${esc(d.note)}</strong>`:""}${snapNote(d)}${backupNote(d)}</td></tr>`+
-    slipOrder(d.legs).map(l=>`<tr><td>${esc(l.player)}</td><td>${esc(posOf(l.player))}</td><td>${(l.pos?l.rank:(r=>r<999?r:null)(rankOf(l.player).Rank))??"–"}</td><td>${l.line}+ ${l.stat}${flag(sharedSnaps(l.player,d.date))}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+    slipOrder(d.legs).map(l=>`<tr><td>${esc(l.player)}</td><td>${esc(posOf(l.player))}</td><td>${(l.pos?l.rank:(r=>r<999?r:null)(rankOf(l.player).Rank))??"–"}</td><td>${l.line}+ ${l.stat}${flag(sharedSnaps(l.player,d.date))}${lastVs(l.player,l.game,l.stat,d.date)}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${(100*l.record.split("/")[0]/l.record.split("/")[1]).toFixed(0)}%</td><td>${l.spread==null?"–":l.spread>0?"+"+l.spread:l.spread}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 // the picker's next best leg for each flagged one
 function backupNote(d){
@@ -234,7 +242,7 @@ function draw(){
     table(["Player","Pos","Rank","Leg","Odds","Hit %","Last 10 %","Edge","Opp def rank","GP","Team","Odds date"],rows,(c,r)=>
       c==="Player"?link(r,`data-stat="${r.stat}" data-line="${r.line}"`):
       c==="Rank"?`<td>${r[c]<999?r[c]:"–"}</td>`:
-      c==="Leg"?`<td>${esc(r[c])}${flag(sharedSnaps(r.Player))}</td>`:
+      c==="Leg"?`<td>${esc(r[c])}${flag(sharedSnaps(r.Player))}${lastVs(r.Player,r.game,r.stat,r["Odds date"])}</td>`:
       c==="Opp def rank"?`<td>${r[c]??"–"}</td>`:
       c==="Odds"?`<td>${price(r[c])}</td>`:
       c==="Edge"?`<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`:
