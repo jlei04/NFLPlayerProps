@@ -30,7 +30,8 @@ The workflow commits `data/odds.json`, so `git pull` before your next push.
 
 ## Reviewing a parlay
 Check every leg before betting:
-- **Snap share:** a running back under 60% of snaps over the last 3 games is sharing the backfield. The site marks the leg with ⚠ and notes it on the Safe parlay tab. It is a warning only; the pick does not change.
+- **Snap share:** a running back under 60% of snaps over the last 3 games is sharing the backfield. For carries and rushing yards he must also have under 60% of the RB carries. The site marks the leg with ⚠ and notes it on the Safe parlay tab. It is a warning only; the pick does not change.
 - **Run or pass defense:** Opp def rank is points allowed, so also check what the opponent allows in the leg's own stat.
 - **Game script:** an underdog that falls behind usually runs less.
 - **Weather:** wind or rain lowers passing and receiving legs.
+- **Recent miss:** the pick skips a leg if the player fell short of that line in any of his last 3 games.

@@ -21,6 +21,7 @@ START_SNAP = 50     # 50%+ of offensive snaps; shown on Rankings only, not a rul
 # season hit rates to try, strictest first: one sweep to 90%, then a second down to 80%
 SWEEPS = ((1.0, 0.95, 0.90), (1.0, 0.95, 0.90, 0.85, 0.80))
 MIN_RATE = min(min(s) for s in SWEEPS)
+RECOVER = 3         # a leg that missed is skipped until this many games have gone by
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations (not field goals)
 # windy or rainy games: stat multipliers (wind sizes from 2016-2025 games)
 WEATHER = {"REC": 0.96, "REC YDS": 0.92, "PASS YDS": 0.91, "CAR": 1.04, "RUSH YDS": 1.02}
@@ -171,7 +172,7 @@ def qualifying(data, odds, today, skip, skies):
             z = (avg * adj - line) / (sd or 1)    # buffer, comparable across stats
             hit = sum(x >= line for x in v)
             last = v and [r[col(STATS[stat])] >= line for r in p["g"][:10]]
-            if (z < need and stat != "FG") or hit / n < MIN_RATE or sum(last) / len(last) < MIN_L10:
+            if (z < need and stat != "FG") or min(v[:RECOVER]) < line or hit / n < MIN_RATE or sum(last) / len(last) < MIN_L10:
                 continue
             dec = decimal(price)
             line_info = odds.get("spreads", {}).get(o["game"], {})
@@ -190,13 +191,24 @@ def qualifying(data, odds, today, skip, skies):
 def public(leg):
     return {a: b for a, b in leg.items() if a not in ("rate", "z", "dec", "prob", "step", "pct")}
 
-def shares_backfield(data, name, day):
-    """Same rule as the page: a RB under 60% of snaps over the 3 games before that day."""
+def shares_backfield(data, name, day, stat):
+    """Same rule as the page: a RB under 60% of snaps over the 3 games before that day.
+
+    For carries and rushing yards he must also have under 60% of his team's RB carries.
+    """
     p = next((p for p in data["players"] if norm(p["name"]) == norm(name)), None)
     if not p or p["pos"] not in ("RB", "FB"):
         return False
-    v = [r[data["cols"].index("snap")] for r in p["g"] if r[0] < day][:3]
-    return bool(v) and int(sum(v) / len(v) + 0.5) < SNAP_FLAG
+    col = data["cols"].index
+    rows = [r for r in p["g"] if r[0] < day][:3]
+    if not rows or int(sum(r[col("snap")] for r in rows) / len(rows) + 0.5) >= SNAP_FLAG:
+        return False
+    if stat not in ("CAR", "RUSH YDS"):
+        return True
+    dates = {r[0] for r in rows}
+    team = sum(r[col("car")] for q in data["players"] if q["team"] == p["team"] and q["pos"] in ("RB", "FB")
+               for r in q["g"] if r[0] in dates)
+    return not team or 100 * sum(r[col("car")] for r in rows) / team < SNAP_FLAG
 
 def runners_up(data, slip, pool):
     """For each flagged leg, the next best leg that is not flagged, and the new slip odds.
@@ -205,9 +217,9 @@ def runners_up(data, slip, pool):
     """
     day, target = slip["date"], decimal(slip.get("target", 100))
     now, out = list(slip["legs"]), []
-    pool = [x for x in pool if not shares_backfield(data, x["player"], day)]
+    pool = [x for x in pool if not shares_backfield(data, x["player"], day, x["stat"])]
     for i, leg in enumerate(slip["legs"]):
-        if not shares_backfield(data, leg["player"], day):
+        if not shares_backfield(data, leg["player"], day, leg["stat"]):
             continue
         used = {(x["player"], x["stat"]) for x in now}
         rest = math.prod(decimal(x["odds"]) for j, x in enumerate(now) if j != i)
@@ -284,7 +296,7 @@ def main():
                 print(f"{filename}: no qualifying parlay today.")
         for slip in history:
             d = slip["date"]
-            if "backups" not in slip and d in log and any(shares_backfield(data, x["player"], d) for x in slip["legs"]):
+            if "backups" not in slip and d in log and any(shares_backfield(data, x["player"], d, x["stat"]) for x in slip["legs"]):
                 # that day's logged lines, with stats from before that day only
                 before = {**data, "players": [{**p, "g": g} for p in data["players"]
                                               if (g := [r for r in p["g"] if r[0] < d])]}
