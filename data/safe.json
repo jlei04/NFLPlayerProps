@@ -1,6 +1,145 @@
 [
  {
   "note": "",
+  "date": "2027-01-02",
+  "spreads_checked": true,
+  "tier": 92,
+  "target": 100,
+  "same_game": true,
+  "odds": 101,
+  "chance": 38,
+  "legs": [
+   {
+    "spread": -6.5,
+    "player": "Bhayshul Tuten",
+    "stat": "CAR",
+    "line": 10,
+    "odds": -670,
+    "game": "Washington Commanders @ Jacksonville Jaguars",
+    "record": "13/13",
+    "low": 10,
+    "cushion": 6.5,
+    "weather": {
+     "wind": 5,
+     "rain": 0.0,
+     "bad": false
+    },
+    "pos": "RB",
+    "rank": 13
+   },
+   {
+    "spread": -6.5,
+    "player": "Bhayshul Tuten",
+    "stat": "RUSH YDS",
+    "line": 25,
+    "odds": -910,
+    "game": "Washington Commanders @ Jacksonville Jaguars",
+    "record": "13/13",
+    "low": 29,
+    "cushion": 40.1,
+    "weather": {
+     "wind": 5,
+     "rain": 0.0,
+     "bad": false
+    },
+    "pos": "RB",
+    "rank": 13
+   },
+   {
+    "spread": -6.5,
+    "player": "Jakobi Meyers",
+    "stat": "REC YDS",
+    "line": 20,
+    "odds": -592,
+    "game": "Washington Commanders @ Jacksonville Jaguars",
+    "record": "14/15",
+    "low": 0,
+    "cushion": 31.0,
+    "weather": {
+     "wind": 5,
+     "rain": 0.0,
+     "bad": false
+    },
+    "pos": "WR",
+    "rank": 34
+   },
+   {
+    "spread": -7.0,
+    "player": "Kenneth Walker III",
+    "stat": "CAR",
+    "line": 16,
+    "odds": -472,
+    "game": "Kansas City Chiefs @ Los Angeles Chargers",
+    "record": "11/12",
+    "low": 14,
+    "cushion": 4.2,
+    "weather": null,
+    "pos": "RB",
+    "rank": 3
+   },
+   {
+    "spread": -7.0,
+    "player": "Kenneth Walker III",
+    "stat": "RUSH YDS",
+    "line": 50,
+    "odds": -880,
+    "game": "Kansas City Chiefs @ Los Angeles Chargers",
+    "record": "11/12",
+    "low": 36,
+    "cushion": 47.4,
+    "weather": null,
+    "pos": "RB",
+    "rank": 3
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true,
+  "backups": [
+   {
+    "spread": 6.5,
+    "player": "Riley Patterson",
+    "stat": "FG",
+    "line": 1,
+    "odds": -545,
+    "game": "Washington Commanders @ Jacksonville Jaguars",
+    "record": "10/10",
+    "low": 1,
+    "cushion": 0.5,
+    "weather": {
+     "wind": 5,
+     "rain": 0.0,
+     "bad": false
+    },
+    "pos": "K",
+    "rank": null,
+    "replaces": "Bhayshul Tuten 10+ CAR",
+    "slip_odds": 107
+   },
+   {
+    "spread": 6.5,
+    "player": "Stefon Diggs",
+    "stat": "REC YDS",
+    "line": 15,
+    "odds": -950,
+    "game": "Washington Commanders @ Jacksonville Jaguars",
+    "record": "13/14",
+    "low": 7,
+    "cushion": 31.9,
+    "weather": {
+     "wind": 5,
+     "rain": 0.0,
+     "bad": false
+    },
+    "pos": "WR",
+    "rank": 44,
+    "replaces": "Bhayshul Tuten 25+ RUSH YDS",
+    "slip_odds": 106
+   }
+  ],
+  "backups_late": false
+ },
+ {
+  "note": "",
   "date": "2026-12-28",
   "spreads_checked": true,
   "tier": 92,
