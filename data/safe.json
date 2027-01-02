@@ -3,10 +3,10 @@
   "note": "",
   "date": "2027-01-02",
   "spreads_checked": true,
-  "tier": 92,
+  "tier": 91,
   "target": 100,
   "same_game": true,
-  "odds": 101,
+  "odds": 103,
   "chance": 38,
   "legs": [
    {
@@ -46,22 +46,22 @@
     "rank": 13
    },
    {
-    "spread": -6.5,
-    "player": "Jakobi Meyers",
-    "stat": "REC YDS",
-    "line": 20,
-    "odds": -592,
+    "spread": 6.5,
+    "player": "Jacory Croskey-Merritt",
+    "stat": "CAR",
+    "line": 10,
+    "odds": -560,
     "game": "Washington Commanders @ Jacksonville Jaguars",
-    "record": "14/15",
-    "low": 0,
-    "cushion": 31.0,
+    "record": "10/11",
+    "low": 9,
+    "cushion": 4.4,
     "weather": {
      "wind": 5,
      "rain": 0.0,
      "bad": false
     },
-    "pos": "WR",
-    "rank": 34
+    "pos": "RB",
+    "rank": 30
    },
    {
     "spread": -7.0,
@@ -113,27 +113,23 @@
     "pos": "K",
     "rank": null,
     "replaces": "Bhayshul Tuten 10+ CAR",
-    "slip_odds": 107
+    "slip_odds": 109
    },
    {
-    "spread": 6.5,
-    "player": "Stefon Diggs",
+    "spread": -7.0,
+    "player": "Travis Kelce",
     "stat": "REC YDS",
-    "line": 15,
-    "odds": -950,
-    "game": "Washington Commanders @ Jacksonville Jaguars",
-    "record": "13/14",
-    "low": 7,
-    "cushion": 31.9,
-    "weather": {
-     "wind": 5,
-     "rain": 0.0,
-     "bad": false
-    },
-    "pos": "WR",
-    "rank": 44,
+    "line": 25,
+    "odds": -760,
+    "game": "Kansas City Chiefs @ Los Angeles Chargers",
+    "record": "13/15",
+    "low": 14,
+    "cushion": 34.5,
+    "weather": null,
+    "pos": "TE",
+    "rank": 3,
     "replaces": "Bhayshul Tuten 25+ RUSH YDS",
-    "slip_odds": 106
+    "slip_odds": 113
    }
   ],
   "backups_late": false
